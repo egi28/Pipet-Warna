@@ -304,7 +304,7 @@ namespace PipetWarna
             using (var bulb = Util.Round(new RectangleF(-3.8f, -33f, 7.6f, 15.5f), 3.8f))
             using (var pen = new Pen(line, Math.Max(0.01f, lineW / scale)))
             using (var br = new SolidBrush(fill))
-            using (var glass = new SolidBrush(Color.FromArgb(Math.Min(255, fill.A), fill)))
+            using (var glass = new SolidBrush(fill))
             {
                 pen.LineJoin = LineJoin.Round;
                 tube.AddPolygon(new[] { new PointF(-0.8f, -0.6f), new PointF(0.8f, -0.6f),
