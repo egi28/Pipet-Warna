@@ -117,7 +117,7 @@ namespace PipetWarna
 
     class TabBar : UiControl
     {
-        public readonly string[] Names = { "Kode", "Tone", "Gambar", "Riwayat" };
+        public readonly string[] Names = { "Kode", "Tone", "Riwayat" };
         int index, badge, hot = -1;
         Color accent = Color.Gray;
         public event Action<int> Changed;
@@ -139,7 +139,7 @@ namespace PipetWarna
                 Color col = sel || hot == i ? Theme.Fg : Theme.Muted;
                 float x = i * tw;
                 float textW = Gfx.Width(g, Names[i], f);
-                bool hasBadge = i == 3 && badge > 0;
+                bool hasBadge = i == 2 && badge > 0;
                 string bt = badge > 99 ? "99+" : badge.ToString();
                 float bw = hasBadge ? (bt.Length > 2 ? 28 : 20) : 0;
                 float x0 = x + (tw - textW - (hasBadge ? bw + 6 : 0)) / 2f;

@@ -7,7 +7,7 @@ CARA MEMAKAI
 - Tab Tone: deret tint, tone, dan shade dari warna terpilih.
 - Tab Gambar: pilih, seret, atau tempel (Ctrl+V) gambar, lalu klik warnanya.
 - Tab Riwayat: warna yang pernah diambil, tersimpan di komputer ini.
-- Ctrl+1 sampai Ctrl+4 berpindah tab. Tombol pin membuat jendela selalu di atas.
+- Ctrl+1 sampai Ctrl+3 berpindah tab. Tombol pin membuat jendela selalu di atas.
 
 Butuh Windows 10/11 (.NET Framework 4.7.2 sudah bawaan). Satu file .exe, tanpa instalasi.
 Jika muncul "Windows protected your PC": More info > Run anyway.
