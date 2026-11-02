@@ -204,6 +204,10 @@ namespace PipetWarna
             Color ink = Util.InkOn(cur);
             Color soft = Color.FromArgb(200, ink);
             g.Clear(cur);
+            using (var lg = new LinearGradientBrush(new RectangleF(0, 0, w, h),
+                Color.FromArgb(46, 255, 255, 255), Color.FromArgb(56, 0, 0, 0), 90f))
+                g.FillRectangle(lg, 0, 0, w, h);
+            Icons.Pipette(g, w - 34, 150, 3.4f, Color.FromArgb(26, ink), Color.FromArgb(0, ink), 0.01f);
 
             Icons.Pipette(g, 20, 32, 0.5f, ink, cur, 1f);
             Gfx.Text(g, "Pipet Warna", Fonts.Semi(13), soft, new RectangleF(34, 12, 160, 22));
@@ -220,13 +224,13 @@ namespace PipetWarna
 
             RectangleF pill = PillRect();
             using (var p = Util.Round(pill, 20))
-            using (var b = new SolidBrush(Color.FromArgb(hot == 2 ? 84 : 52, ink)))
+            using (var b = new SolidBrush(Color.FromArgb(hot == 2 ? 255 : 235, ink)))
                 g.FillPath(b, p);
             Font f = Fonts.Semi(14);
             float tw = Gfx.Width(g, "Pipet layar", f);
             float sx = pill.X + (pill.Width - (tw + 26)) / 2f;
-            Icons.Pipette(g, sx + 1, pill.Y + 28, 0.5f, ink, Color.FromArgb(0, ink), 0.01f);
-            Gfx.Text(g, "Pipet layar", f, ink, new RectangleF(sx + 26, pill.Y, tw + 6, pill.Height),
+            Icons.Pipette(g, sx + 1, pill.Y + 28, 0.5f, cur, ink, 1f);
+            Gfx.Text(g, "Pipet layar", f, cur, new RectangleF(sx + 26, pill.Y, tw + 6, pill.Height),
                 StringAlignment.Near, StringAlignment.Center, false);
         }
 
@@ -291,7 +295,10 @@ namespace PipetWarna
             {
                 float y = i * RowH;
                 if (hot == i)
+                {
                     Gfx.FillRound(g, Theme.Panel2, new RectangleF(4, y + 3, w - 8, RowH - 6), 8);
+                    Gfx.FillRound(g, accent, new RectangleF(4, y + 10, 3, RowH - 20), 1.5f);
+                }
                 if (i > 0)
                     Gfx.Fill(g, Theme.Line, new RectangleF(16, y, w - 32, 1));
                 Gfx.Text(g, rows[i].Key, Fonts.Semi(12), Theme.Muted, new RectangleF(16, y, 90, RowH));
@@ -397,10 +404,15 @@ namespace PipetWarna
             {
                 RectangleF r = Cell(i, w);
                 Color c = At(i);
+                if (hot == i) r = new RectangleF(r.X - 1, r.Y - 4, r.Width + 2, r.Height + 4);
                 Gfx.FillRound(g, c, r, 8);
                 Gfx.StrokeRound(g, hot == i ? Theme.Focus : Theme.Line, r, 8, hot == i ? 2f : 1f);
-                Gfx.Text(g, ((i + 1) * 10).ToString(), Fonts.Ui(10), Theme.Muted,
-                    new RectangleF(r.X - 4, 82, r.Width + 8, 16), StringAlignment.Center, StringAlignment.Center, false);
+                if (hot == i)
+                    Gfx.Text(g, Util.Hex(c), Fonts.Mono(11, true), Theme.Fg,
+                        new RectangleF(0, 82, w, 16), StringAlignment.Center, StringAlignment.Center, false);
+                else
+                    Gfx.Text(g, ((i + 1) * 10).ToString(), Fonts.Ui(10), Theme.Muted,
+                        new RectangleF(r.X - 4, 82, r.Width + 8, 16), StringAlignment.Center, StringAlignment.Center, false);
             }
         }
 
@@ -467,6 +479,13 @@ namespace PipetWarna
             Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 12);
             if (img == null)
             {
+                using (var dp = new Pen(Theme.Line, 1.5f))
+                {
+                    dp.DashStyle = DashStyle.Dash;
+                    using (var path = Util.Round(new RectangleF(10, 10, w - 20, h - 20), 10))
+                        g.DrawPath(dp, path);
+                }
+                Icons.Pipette(g, w / 2 - 12, h / 2 - 42, 1.1f, Theme.Panel2, Theme.Muted, 1.5f);
                 Gfx.Text(g, "Pilih gambar", Fonts.Semi(16), Theme.Fg,
                     new RectangleF(0, h / 2 - 30, w, 28), StringAlignment.Center, StringAlignment.Center);
                 Gfx.Text(g, "atau seret file ke sini, atau tempel dengan Ctrl+V", Fonts.Ui(12), Theme.Muted,
