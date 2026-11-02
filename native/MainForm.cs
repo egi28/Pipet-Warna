@@ -141,8 +141,17 @@ namespace PipetWarna
             {
                 bmp = new Bitmap(vs.Width, vs.Height, PixelFormat.Format32bppPArgb);
                 using (Graphics g = Graphics.FromImage(bmp))
-                    g.CopyFromScreen(vs.X, vs.Y, 0, 0, vs.Size,
-                        CopyPixelOperation.SourceCopy | CopyPixelOperation.CaptureBlt);
+                {
+                    try
+                    {
+                        g.CopyFromScreen(vs.X, vs.Y, 0, 0, vs.Size,
+                            CopyPixelOperation.SourceCopy | CopyPixelOperation.CaptureBlt);
+                    }
+                    catch (Exception)
+                    {
+                        g.CopyFromScreen(vs.X, vs.Y, 0, 0, vs.Size, CopyPixelOperation.SourceCopy);
+                    }
+                }
                 using (var pf = new PickerForm(bmp, vs))
                 {
                     pf.ShowDialog(this);
@@ -153,9 +162,16 @@ namespace PipetWarna
                     }
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                toast.ShowText("Layar tidak bisa ditangkap", this);
+                try
+                {
+                    string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PipetWarna");
+                    Directory.CreateDirectory(dir);
+                    File.WriteAllText(Path.Combine(dir, "error.txt"), ex.ToString());
+                }
+                catch (Exception) { }
+                MessageBox.Show(this, "Pipet layar gagal:\n\n" + ex.Message, "Pipet Warna");
             }
             finally
             {

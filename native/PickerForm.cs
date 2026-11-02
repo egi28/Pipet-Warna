@@ -49,10 +49,18 @@ namespace PipetWarna
             }
         }
 
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            Location = vs.Location;
+            Size = vs.Size;
+        }
+
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            Bounds = vs;
+            Location = vs.Location;
+            Size = vs.Size;
             Activate();
             Cursor.Hide();
             cursorHidden = true;
