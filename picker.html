@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'self'">
+<title>Pipet</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;user-select:none;cursor:crosshair}
+  body.live{cursor:none}
+  #shot{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block}
+
+  /* titik acuan = ujung pipet = posisi piksel yang diambil */
+  #tool{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0}
+  body.live #tool{opacity:1}
+  #pip{position:absolute;left:-3px;top:-33px;width:36px;height:36px;overflow:visible}
+  #reticle{position:absolute;left:-6px;top:-6px;width:13px;height:13px;box-sizing:border-box;border:1px solid #fff;box-shadow:0 0 0 1px #000}
+
+  #hud{position:absolute;left:0;top:0;width:130px}
+  #loupeWrap{position:relative;width:127px;height:127px}
+  #loupe{display:block;width:121px;height:121px;border-radius:50%;border:3px solid #fff;
+    box-shadow:0 0 0 1px #000,0 8px 24px rgba(0,0,0,.55);background:#222}
+  #center{position:absolute;left:57px;top:57px;width:13px;height:13px;box-sizing:border-box;border:1px solid #fff;box-shadow:0 0 0 1px #000}
+  #info{box-sizing:border-box;width:130px;margin-top:8px;display:flex;align-items:center;gap:8px;padding:6px 10px;
+    background:rgba(16,18,20,.94);color:#fff;border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.25);
+    font:12px "Cascadia Mono",Consolas,monospace}
+  #sw{width:18px;height:18px;border-radius:4px;border:1px solid rgba(255,255,255,.6);flex:none}
+  #hex{display:block;font-weight:700;font-size:13px}
+  #rgb{display:block;color:#C3CAD1;font-size:11px;white-space:nowrap}
+
+  #hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;
+    background:rgba(16,18,20,.94);color:#fff;font:13px "Segoe UI",system-ui,sans-serif;
+    box-shadow:0 0 0 1px rgba(255,255,255,.25);pointer-events:none;white-space:nowrap}
+  #hint.gone{display:none}
+</style>
+</head>
+<body>
+<canvas id="shot"></canvas>
+
+<div id="tool">
+  <div id="reticle"></div>
+  <svg id="pip" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <g stroke="#000" stroke-width="3.6">
+      <path d="m2 22 1-1h3l9-9"/>
+      <path d="M3 21v-3l9-9"/>
+      <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/>
+    </g>
+    <g stroke="#fff" stroke-width="1.7">
+      <path d="m2 22 1-1h3l9-9"/>
+      <path d="M3 21v-3l9-9"/>
+      <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/>
+    </g>
+  </svg>
+  <div id="hud">
+    <div id="loupeWrap">
+      <canvas id="loupe" width="121" height="121"></canvas>
+      <div id="center"></div>
+    </div>
+    <div id="info">
+      <span id="sw"></span>
+      <span><span id="hex">#000000</span><span id="rgb">0, 0, 0</span></span>
+    </div>
+  </div>
+</div>
+
+<div id="hint">Klik untuk memilih &middot; Panah geser 1 piksel &middot; Esc batal</div>
+<script src="picker.js"></script>
+</body>
+</html>

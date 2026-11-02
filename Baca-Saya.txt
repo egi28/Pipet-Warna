@@ -1,20 +1,18 @@
-PIPET WARNA - versi aplikasi desktop (Windows)
-
-CARA MENJALANKAN
-1. Pasang Node.js sekali saja dari https://nodejs.org (pilih versi LTS).
-2. Ekstrak folder ini, lalu klik dua kali "Jalankan.bat".
-3. Pertama kali, komponen aplikasi diunduh otomatis (butuh internet, sekitar 100 MB).
-   Setelah itu aplikasi langsung terbuka tanpa unduhan lagi.
+PIPET WARNA - aplikasi desktop (Windows)
 
 CARA MEMAKAI
-- Klik "Pipet layar", arahkan ke warna mana pun di layar (termasuk di luar aplikasi), lalu klik.
-- Atau tempel tangkapan layar dengan Ctrl+V, atau pilih gambar, lalu klik warnanya.
-- Kode HEX, RGB, HSL, dan CMYK muncul, lengkap dengan deret tint, tone, dan shade.
-- Tekan Alt untuk menampilkan menu. Di menu Jendela ada "Selalu di atas" agar aplikasi
-  tetap terlihat saat kamu bekerja di aplikasi lain.
+- Klik "Pipet layar". Aplikasi menyembunyikan dirinya, lalu layar penuh tampil dengan
+  ikon pipet. Arahkan ke warna mana pun (browser, video, software lain) lalu klik.
+  Panah di keyboard menggeser 1 piksel (Shift + panah = 10 piksel). Esc atau klik kanan untuk batal.
+- Tab Kode: HEX, RGB, RGB 0-1, HSL, CMYK. Klik satu baris untuk menyalin.
+- Tab Tone: deret tint, tone, dan shade dari warna terpilih.
+- Tab Gambar: pilih, seret, atau tempel (Ctrl+V) gambar, lalu klik warnanya.
+- Tab Riwayat: semua warna yang pernah diambil, tersimpan di komputer ini.
+- Ctrl+1 sampai Ctrl+4 berpindah tab. Tombol pin di kanan atas membuat jendela selalu di atas.
 
-CATATAN
-- Riwayat warna tersimpan otomatis di komputer ini.
-- Font Bricolage Grotesque dan IBM Plex Mono dimuat dari internet. Tanpa internet,
-  tampilan memakai font bawaan Windows dan fungsi tetap sama.
-- Versi ini belum diuji di Windows oleh pembuatnya. Kalau ada yang tidak jalan, kabari saya.
+JIKA ADA PERINGATAN WINDOWS
+Saat pertama dibuka, Windows bisa menampilkan "Windows protected your PC" karena aplikasi
+belum bertanda tangan digital. Klik "More info", lalu "Run anyway".
+
+MENJALANKAN DARI KODE SUMBER (opsional)
+Pasang Node.js dari https://nodejs.org lalu klik dua kali Jalankan.bat.

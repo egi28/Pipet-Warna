@@ -3,240 +3,222 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
 <title>Pipet Warna</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root{
-  /* Layout: kartu chip cat di kiri, deret tone di kanan; pengambil dari gambar dan riwayat memanjang penuh di bawah. */
-  --bg:#ECEEF0;
-  --surface:#FFFFFF;
-  --surface-2:#F4F5F7;
-  --fg:#14171A;
-  --muted:#5B636B;
-  --line:#D3D8DD;
-  --accent:#14171A;
-  --accent-fg:#FFFFFF;
-  --focus:#1F5BFF;
-  --font-body:'Bricolage Grotesque','Segoe UI',system-ui,-apple-system,sans-serif;
-  --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0F1113; --surface:#181B1E; --surface-2:#1F2327; --fg:#ECEFF1; --muted:#9AA3AB;
-    --line:#2C3238; --accent:#ECEFF1; --accent-fg:#0F1113; --focus:#7FA2FF;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0F1113; --surface:#181B1E; --surface-2:#1F2327; --fg:#ECEFF1; --muted:#9AA3AB;
-  --line:#2C3238; --accent:#ECEFF1; --accent-fg:#0F1113; --focus:#7FA2FF;
+  /* Layout: jendela kecil. Kepala berwarna memakai warna terpilih, di bawahnya tab Kode, Tone, Gambar, Riwayat. */
+  --bg:#0E1012;
+  --panel:#15181B;
+  --panel-2:#1C2024;
+  --line:#272C32;
+  --fg:#ECEFF2;
+  --muted:#8B95A0;
+  --focus:#7FA2FF;
+  --cur:#3E7C6B;
+  --cur-ink:#FFFFFF;
+  --cur-ui:#6FB5A0;
+  --font-ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-mono:"Cascadia Mono","Cascadia Code",Consolas,ui-monospace,Menlo,monospace;
   color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#F1F3F5; --panel:#FFFFFF; --panel-2:#F5F6F8; --line:#DCE1E6;
+    --fg:#14181C; --muted:#5C6670; --focus:#1F5BFF;
+    color-scheme:light;
+  }
 }
 
 *{box-sizing:border-box}
-body{
-  margin:0;background:var(--bg);color:var(--fg);
-  font-family:var(--font-body);font-size:15px;line-height:1.5;
-  padding-block:28px 64px;
-  padding-left:max(16px,env(safe-area-inset-left,0px));
-  padding-right:max(16px,env(safe-area-inset-right,0px));
-}
-.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
-.wrap > *{min-width:0}
-h1{font-size:clamp(30px,6vw,44px);line-height:1.02;letter-spacing:-.025em;font-weight:700;margin:0 0 10px;text-wrap:balance}
-h2{font-size:20px;line-height:1.2;letter-spacing:-.01em;font-weight:700;margin:0;text-wrap:balance}
-h3{font-size:15px;font-weight:700;margin:0}
-.lede{margin:0;color:var(--muted);max-width:62ch}
-.hint{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:64ch}
-.muted{color:var(--muted)}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 var(--font-ui);overflow:hidden;-webkit-font-smoothing:antialiased}
 code{font-family:var(--font-mono)}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.muted{color:var(--muted)}
 
-.top-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
-@media (min-width:880px){.top-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;min-width:0}
-.pad{padding:20px}
-.sec-head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
+.app{height:100%;display:flex;flex-direction:column;min-width:0}
 
-/* buttons and inputs */
-.btn{
-  font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);
-  border-radius:4px;cursor:pointer;
-}
-.btn:hover{border-color:var(--fg)}
-.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
-.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+/* kepala berwarna */
+.hero{flex:none;display:flex;flex-direction:column;gap:6px;padding:12px 16px 14px;background:var(--cur);color:var(--cur-ink);min-height:140px}
+.hero-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font:600 11px var(--font-mono);letter-spacing:.16em;text-transform:uppercase}
+.icon-btn{width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+.icon-btn[aria-pressed="true"]{background:var(--cur-ink);color:var(--cur)}
+.hero-code{align-self:flex-start;max-width:100%;margin:4px 0 0;padding:0;border:0;background:none;color:inherit;cursor:pointer;
+  font:700 46px/1 var(--font-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hero-foot{margin-top:auto;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 12px}
+.hero-sub{flex:1 1 150px;min-width:0;font:500 12px/1.4 var(--font-mono);overflow-wrap:anywhere}
+.pick{flex:none;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 12px;border:0;border-radius:999px;
+  background:var(--cur-ink);color:var(--cur);font:600 13px var(--font-ui);cursor:pointer}
+.pick[disabled]{opacity:.6;cursor:progress}
+
+/* tab */
+.tabs{flex:none;display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--line);background:var(--bg)}
+.tab{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:-1px;padding:11px 4px 9px;
+  border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:600 13px var(--font-ui);cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--cur-ui)}
+.badge{padding:0 6px;border:1px solid var(--line);border-radius:999px;background:var(--panel-2);color:var(--muted);font:500 10px/16px var(--font-mono)}
+
+.panels{flex:1;min-height:0;overflow:auto;padding:14px 16px 20px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.panel:focus-visible{outline:none}
+
+/* kontrol */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;
+  background:var(--panel);color:var(--fg);font:600 12px var(--font-ui);cursor:pointer}
+.btn:hover{border-color:var(--muted)}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
-.btn[disabled]:hover{border-color:var(--line)}
-.link{background:none;border:0;padding:4px 0;font:inherit;font-size:13px;font-weight:600;color:var(--fg);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.btn:focus-visible,.link:focus-visible,.step:focus-visible,.hbtn:focus-visible,.hdel:focus-visible,
-input:focus-visible,input.sr:focus-visible + label.btn,#cv:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn.sm{min-height:30px;padding:0 10px}
+.link{padding:2px 0;border:0;background:none;color:var(--fg);font:600 12px var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.btn:focus-visible,.link:focus-visible,.tab:focus-visible,.pick:focus-visible,.icon-btn:focus-visible,.hero-code:focus-visible,
+.fmt:focus-visible,.step:focus-visible,.hbtn:focus-visible,.hdel:focus-visible,input:focus-visible,input.sr:focus-visible + label.btn,#cv:focus-visible{
+  outline:2px solid var(--focus);outline-offset:2px}
+.hero .icon-btn:focus-visible,.hero .pick:focus-visible,.hero-code:focus-visible{outline-color:var(--cur-ink)}
 .step:focus-visible{outline-offset:-3px}
-input[type=color]{width:44px;height:40px;padding:2px;border:1px solid var(--line);border-radius:4px;background:var(--surface);cursor:pointer}
-.hex-in{
-  font-family:var(--font-mono);font-size:15px;height:40px;width:116px;padding:0 10px;
-  border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--fg);text-transform:uppercase;
-}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=color]{flex:none;width:38px;height:34px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+.hex-in{flex:1;min-width:0;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);
+  font:500 13px var(--font-mono);text-transform:uppercase}
+.manual{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.support{margin:0 0 12px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--muted);font-size:12px}
+.sub{margin:14px 0 8px;font:600 10px var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hint{margin:0 0 10px;color:var(--muted);font-size:12px}
 
-/* chip */
-.chip{overflow:hidden}
-.chip-swatch{min-height:176px;padding:16px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
-.chip-label{margin:0;font:500 12px var(--font-mono);letter-spacing:.12em;text-transform:uppercase}
-.chip-code{font-weight:700;font-size:clamp(40px,10vw,58px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.chip-body{padding:16px 20px 20px;display:flex;flex-direction:column;gap:16px}
-.support{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface-2);font-size:13px;color:var(--muted)}
-.sub{margin:0 0 8px;font:500 12px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.fmts{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.fmts li{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.fk{font:500 12px var(--font-mono);letter-spacing:.08em;color:var(--muted)}
-.fmts code{font-size:14px;font-weight:500;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+/* tab Kode */
+.fmts{margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+.fmt{width:100%;display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 12px;
+  border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);text-align:left;cursor:pointer}
+.fmts li:last-child .fmt{border-bottom:0}
+.fmt:hover{background:var(--panel-2)}
+.fk{font:600 10px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.fv{font:500 13px var(--font-mono);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fc{font-size:11px;color:var(--muted)}
 .contrast{display:flex;flex-wrap:wrap;gap:8px}
-.pill{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:4px;padding:4px 10px 4px 4px;font-size:13px}
-.pill i{font-style:normal;font-weight:700;width:34px;height:28px;display:grid;place-items:center;border-radius:2px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:12px}
+.pill i{display:grid;place-items:center;width:30px;height:24px;border-radius:5px;font-style:normal;font-weight:700}
 .pill b{font-variant-numeric:tabular-nums}
 
-/* tone ramps */
-.ramp + .ramp{margin-top:22px}
-.ramp-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:8px}
-.ramp-head .note{font-size:13px;color:var(--muted);flex:1 1 140px}
-.strip{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));height:64px;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
-.step{
-  border:0;margin:0;padding:0 0 6px;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;
-  font:500 11px var(--font-mono);
-}
-.readout{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:34px;margin-top:8px;font-size:13px}
-.readout code{font-size:14px;font-weight:500}
-.dot{width:16px;height:16px;border-radius:2px;border:1px solid var(--line);flex:none}
+/* tab Tone */
+.ramp + .ramp{margin-top:18px}
+.ramp-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-bottom:6px}
+.ramp-head h3{margin:0;font-size:13px;font-weight:700}
+.ramp-head .note{flex:1 1 120px;font-size:12px;color:var(--muted)}
+.strip{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));height:46px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.step{display:flex;align-items:flex-end;justify-content:center;margin:0;padding:0 0 4px;border:0;cursor:pointer;font:500 10px var(--font-mono)}
+.readout{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:30px;margin-top:6px;font-size:12px}
+.readout code{font-size:13px;font-weight:500}
+.dot{flex:none;width:14px;height:14px;border:1px solid var(--line);border-radius:3px}
 
-/* image picker */
-.img-layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:720px){.img-layout{grid-template-columns:minmax(0,1fr) 168px;align-items:start}}
-.drop{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:var(--surface-2);border:1px dashed var(--line);border-radius:4px;padding:8px;min-height:180px}
+/* tab Gambar */
+.drop{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-height:120px;padding:6px;border:1px dashed var(--line);border-radius:10px;background:var(--panel)}
 .drop.over{border-color:var(--focus);border-style:solid}
-#cv{display:block;max-width:100%;max-height:min(62vh,480px);width:auto;height:auto;cursor:crosshair;border-radius:2px}
-.img-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
-.img-info{font-size:13px;color:var(--muted);flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
-.probe{display:flex;flex-direction:column;gap:10px}
-#loupe{width:121px;height:121px;border:1px solid var(--line);background:var(--surface-2);image-rendering:pixelated}
-.probe-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#cv{display:block;max-width:100%;max-height:230px;width:auto;height:auto;border-radius:6px;cursor:crosshair}
+.img-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.img-info{flex:1 1 100px;min-width:0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.probe{display:flex;align-items:center;gap:14px;margin-top:12px}
+#loupe{flex:none;width:99px;height:99px;border:1px solid var(--line);border-radius:10px;background:var(--panel);image-rendering:pixelated}
+.probe-line{display:flex;align-items:center;gap:8px}
 .probe-line code{font-size:15px;font-weight:500}
-.probe-note{margin:0;font-size:12px;color:var(--muted);font-family:var(--font-mono)}
+.probe-note{margin:4px 0 0;font:11px var(--font-mono);color:var(--muted)}
 
-/* history */
-.hgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px}
+/* tab Riwayat */
+.hist-actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.hgrid{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .hitem{position:relative;min-width:0}
-.hbtn{display:block;width:100%;padding:0;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:4px;overflow:hidden;cursor:pointer;text-align:left}
-.hbtn:hover{border-color:var(--fg)}
+.hbtn{display:block;width:100%;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);text-align:left;cursor:pointer}
+.hbtn:hover{border-color:var(--muted)}
 .is-current .hbtn{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
-.hbtn .sw{display:block;height:56px}
-.hbtn .tx{display:block;padding:6px 8px;font:500 12px var(--font-mono)}
-.hdel{position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;border-radius:3px;background:rgba(0,0,0,.55);color:#fff;font-size:16px;line-height:1;cursor:pointer;opacity:0}
+.hbtn .sw{display:block;height:44px}
+.hbtn .tx{display:block;padding:5px 7px;font:500 11px var(--font-mono)}
+.hdel{position:absolute;top:4px;right:4px;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:1;cursor:pointer;opacity:0}
 .hitem:hover .hdel,.hitem:focus-within .hdel{opacity:1}
-@media (hover:none){.hdel{opacity:1}}
-.empty{margin:0;padding:24px 16px;border:1px dashed var(--line);border-radius:4px;color:var(--muted);text-align:center;background:var(--surface-2)}
+.empty{margin:0;padding:22px 14px;border:1px dashed var(--line);border-radius:10px;background:var(--panel);color:var(--muted);text-align:center}
 
-.toast{
-  position:fixed;left:50%;transform:translateX(-50%);
-  bottom:calc(16px + env(safe-area-inset-bottom,0px));
-  background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:4px;font-size:14px;font-weight:500;
-  z-index:20;max-width:calc(100vw - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25);
-}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;max-width:calc(100vw - 32px);padding:9px 14px;border-radius:8px;
+  background:var(--fg);color:var(--bg);font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+
+::-webkit-scrollbar{width:10px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;border:2px solid var(--bg)}
 </style>
-
-<div class="wrap">
-  <header>
-    <h1>Pipet Warna</h1>
-    <p class="lede">Ambil warna dari layar atau dari gambar. Kode HEX, RGB, HSL, dan CMYK langsung tersedia, lengkap dengan deret tint, tone, dan shade dari warna yang kamu pilih.</p>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <div class="hero-top">
+      <span class="brand">Pipet Warna</span>
+      <button type="button" class="icon-btn" id="pinBtn" aria-pressed="false" title="Selalu di atas" aria-label="Selalu di atas" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+      </button>
+    </div>
+    <button type="button" class="hero-code" id="bigHex" title="Klik untuk menyalin HEX">#3E7C6B</button>
+    <div class="hero-foot">
+      <span class="hero-sub" id="heroSub"></span>
+      <button type="button" class="pick" id="pickBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
+        <span>Pipet layar</span>
+      </button>
+    </div>
   </header>
 
-  <div class="top-grid">
-    <section class="panel chip" aria-labelledby="h-chip">
-      <div class="chip-swatch" id="swatch">
-        <h2 class="chip-label" id="h-chip">Warna terpilih</h2>
-        <div class="chip-code" id="bigHex">#3E7C6B</div>
+  <nav class="tabs" role="tablist" aria-label="Bagian aplikasi">
+    <button type="button" class="tab" role="tab" id="tab-kode" aria-controls="p-kode" aria-selected="true">Kode</button>
+    <button type="button" class="tab" role="tab" id="tab-tone" aria-controls="p-tone" aria-selected="false" tabindex="-1">Tone</button>
+    <button type="button" class="tab" role="tab" id="tab-gambar" aria-controls="p-gambar" aria-selected="false" tabindex="-1">Gambar</button>
+    <button type="button" class="tab" role="tab" id="tab-riwayat" aria-controls="p-riwayat" aria-selected="false" tabindex="-1">Riwayat <span class="badge" id="histCount" hidden>0</span></button>
+  </nav>
+
+  <main class="panels">
+    <section class="panel" id="p-kode" role="tabpanel" aria-labelledby="tab-kode" tabindex="0">
+      <div class="manual">
+        <label class="sr" for="colorPicker">Pilih warna manual</label>
+        <input type="color" id="colorPicker" value="#3e7c6b">
+        <label class="sr" for="hexInput">Kode HEX</label>
+        <input type="text" id="hexInput" class="hex-in" value="#3E7C6B" maxlength="7" spellcheck="false" autocomplete="off">
+        <button type="button" class="btn" id="saveBtn">Simpan</button>
       </div>
-      <div class="chip-body">
-        <div class="row">
-          <button type="button" class="btn primary" id="eyeBtn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
-            Pipet layar
-          </button>
-          <button type="button" class="btn" id="saveBtn">Simpan ke riwayat</button>
-        </div>
-        <div class="row">
-          <label class="sr" for="colorPicker">Pilih warna manual</label>
-          <input type="color" id="colorPicker" value="#3e7c6b">
-          <label class="sr" for="hexInput">Kode HEX</label>
-          <input type="text" id="hexInput" class="hex-in" value="#3E7C6B" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters">
-          <span class="muted" style="font-size:13px">Ketik kode atau pilih manual</span>
-        </div>
-        <p class="support" id="support" hidden></p>
-        <ul class="fmts" id="formats"></ul>
-        <div>
-          <p class="sub">Kontras teks di atas warna ini</p>
-          <div class="contrast" id="contrast"></div>
-        </div>
-      </div>
+      <p class="support" id="support" hidden></p>
+      <ul class="fmts" id="formats"></ul>
+      <p class="sub">Kontras teks di atas warna ini</p>
+      <div class="contrast" id="contrast"></div>
     </section>
 
-    <section class="panel pad" aria-labelledby="h-tone">
-      <div class="sec-head">
-        <div>
-          <h2 id="h-tone">Tone warna</h2>
-          <p class="hint">Tint dicampur putih, tone dicampur abu, shade dicampur hitam. Ketuk satu kotak untuk menyalin kodenya.</p>
-        </div>
-      </div>
+    <section class="panel" id="p-tone" role="tabpanel" aria-labelledby="tab-tone" tabindex="0" hidden>
+      <p class="hint">Tint dicampur putih, tone dicampur abu, shade dicampur hitam. Ketuk kotak untuk menyalin kodenya.</p>
       <div id="ramps"></div>
     </section>
-  </div>
 
-  <section class="panel pad" id="imgSec" aria-labelledby="h-img">
-    <div class="sec-head">
-      <div>
-        <h2 id="h-img">Ambil dari gambar</h2>
-        <p class="hint">Pilih file, seret ke sini, atau tempel dengan Ctrl+V. Tangkapan layar juga bisa. Klik titik yang warnanya kamu suka.</p>
+    <section class="panel" id="p-gambar" role="tabpanel" aria-labelledby="tab-gambar" tabindex="0" hidden>
+      <p class="hint">Pilih file, seret ke sini, atau tempel dengan Ctrl+V, lalu klik titik yang warnanya kamu suka.</p>
+      <div class="drop" id="drop">
+        <canvas id="cv" role="img" aria-label="Gambar untuk diambil warnanya. Klik sebuah titik untuk memilih warnanya."></canvas>
       </div>
-    </div>
-    <div class="img-layout">
-      <div>
-        <div class="drop" id="drop">
-          <canvas id="cv" role="img" aria-label="Gambar untuk diambil warnanya. Klik sebuah titik untuk memilih warnanya."></canvas>
-        </div>
-        <div class="img-bar">
-          <input type="file" id="file" class="sr" accept="image/*">
-          <label class="btn" for="file">Pilih gambar</label>
-          <button type="button" class="btn" id="sampleBtn">Gambar contoh</button>
-          <span class="img-info" id="imgInfo">Gambar contoh</span>
-        </div>
+      <div class="img-bar">
+        <input type="file" id="file" class="sr" accept="image/*">
+        <label class="btn" for="file">Pilih gambar</label>
+        <button type="button" class="btn" id="sampleBtn">Contoh</button>
+        <span class="img-info" id="imgInfo">Gambar contoh</span>
       </div>
       <div class="probe">
-        <canvas id="loupe" width="121" height="121" aria-hidden="true"></canvas>
-        <div class="probe-line"><span class="dot" id="probeDot"></span><code id="probeHex">#------</code></div>
-        <p class="probe-note" id="probeNote">Arahkan kursor ke gambar</p>
+        <canvas id="loupe" width="99" height="99" aria-hidden="true"></canvas>
+        <div>
+          <div class="probe-line"><span class="dot" id="probeDot"></span><code id="probeHex">#------</code></div>
+          <p class="probe-note" id="probeNote">Arahkan kursor ke gambar</p>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="panel pad" aria-labelledby="h-hist">
-    <div class="sec-head">
-      <div>
-        <h2 id="h-hist">Riwayat</h2>
-        <p class="hint">Warna dari pipet dan gambar tersimpan otomatis di browser ini.</p>
-      </div>
-      <div class="row">
-        <button type="button" class="btn sm" id="copyAll">Salin semua HEX</button>
-        <button type="button" class="btn sm" id="copyCss">Salin sebagai CSS</button>
+    <section class="panel" id="p-riwayat" role="tabpanel" aria-labelledby="tab-riwayat" tabindex="0" hidden>
+      <div class="hist-actions">
+        <button type="button" class="btn sm" id="copyAll">Salin HEX</button>
+        <button type="button" class="btn sm" id="copyCss">Salin CSS</button>
         <button type="button" class="btn sm" id="clearBtn">Kosongkan</button>
       </div>
-    </div>
-    <ul class="hgrid" id="histGrid"></ul>
-    <p class="empty" id="histEmpty">Belum ada warna tersimpan. Pakai pipet layar atau klik gambar di atas, warnanya muncul di sini.</p>
-  </section>
+      <ul class="hgrid" id="histGrid"></ul>
+      <p class="empty" id="histEmpty">Belum ada warna tersimpan. Warna dari pipet dan gambar muncul di sini.</p>
+    </section>
+  </main>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -300,6 +282,7 @@ var STEPS=[10,20,30,40,50,60,70,80,90];
 var current='#3E7C6B';
 var saved=[];
 var skipInput=false;
+var darkUI=window.matchMedia('(prefers-color-scheme: dark)');
 
 function persist(){try{localStorage.setItem(KEY,JSON.stringify({current:current,history:saved}));}catch(e){}}
 function restore(){
@@ -314,19 +297,48 @@ function restore(){
 
 /* ---------- elements ---------- */
 var $=function(s){return document.querySelector(s);};
-var swatch=$('#swatch'),bigHex=$('#bigHex'),hexInput=$('#hexInput'),colorPicker=$('#colorPicker');
-var eyeBtn=$('#eyeBtn'),saveBtn=$('#saveBtn'),supportEl=$('#support'),formatsEl=$('#formats'),contrastEl=$('#contrast');
-var rampsEl=$('#ramps'),cv=$('#cv'),loupe=$('#loupe'),probeHex=$('#probeHex'),probeDot=$('#probeDot'),probeNote=$('#probeNote');
-var fileIn=$('#file'),sampleBtn=$('#sampleBtn'),drop=$('#drop'),imgSec=$('#imgSec'),imgInfo=$('#imgInfo');
-var histGrid=$('#histGrid'),histEmpty=$('#histEmpty'),copyAll=$('#copyAll'),copyCss=$('#copyCss'),clearBtn=$('#clearBtn'),toastEl=$('#toast');
+var bigHex=$('#bigHex'),heroSub=$('#heroSub'),pickBtn=$('#pickBtn'),pinBtn=$('#pinBtn');
+var hexInput=$('#hexInput'),colorPicker=$('#colorPicker'),saveBtn=$('#saveBtn'),supportEl=$('#support');
+var formatsEl=$('#formats'),contrastEl=$('#contrast'),rampsEl=$('#ramps');
+var cv=$('#cv'),loupe=$('#loupe'),probeHex=$('#probeHex'),probeDot=$('#probeDot'),probeNote=$('#probeNote');
+var fileIn=$('#file'),sampleBtn=$('#sampleBtn'),drop=$('#drop'),imgInfo=$('#imgInfo');
+var histGrid=$('#histGrid'),histEmpty=$('#histEmpty'),histCount=$('#histCount');
+var copyAll=$('#copyAll'),copyCss=$('#copyCss'),clearBtn=$('#clearBtn'),toastEl=$('#toast');
 var ctx=cv.getContext('2d',{willReadFrequently:true});
 var lctx=loupe.getContext('2d');
+
+/* ---------- tabs ---------- */
+var tabs=[].slice.call(document.querySelectorAll('[role="tab"]'));
+function selectTab(i,focus){
+  tabs.forEach(function(t,j){
+    var on=i===j;
+    t.setAttribute('aria-selected',on?'true':'false');
+    t.tabIndex=on?0:-1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden=!on;
+  });
+  if(focus) tabs[i].focus();
+}
+tabs.forEach(function(t,i){
+  t.addEventListener('click',function(){selectTab(i);});
+  t.addEventListener('keydown',function(e){
+    var n=tabs.length,k=e.key;
+    if(k==='ArrowRight') selectTab((i+1)%n,true);
+    else if(k==='ArrowLeft') selectTab((i-1+n)%n,true);
+    else if(k==='Home') selectTab(0,true);
+    else if(k==='End') selectTab(n-1,true);
+    else return;
+    e.preventDefault();
+  });
+});
+document.addEventListener('keydown',function(e){
+  if(e.ctrlKey&&!e.altKey&&/^[1-4]$/.test(e.key)){selectTab(+e.key-1,true);e.preventDefault();}
+});
 
 /* ---------- toast + copy ---------- */
 var toastTimer;
 function toast(msg){
   toastEl.textContent=msg;toastEl.hidden=false;
-  clearTimeout(toastTimer);toastTimer=setTimeout(function(){toastEl.hidden=true;},2400);
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){toastEl.hidden=true;},2200);
 }
 function legacyCopy(text){
   var ta=document.createElement('textarea');
@@ -347,15 +359,23 @@ function copyText(text,label){
 }
 
 /* ---------- render ---------- */
+function uiAccent(rgb){
+  var l=lum(rgb);
+  if(darkUI.matches){return l<0.2?rgbToHex(mix(rgb,[255,255,255],0.55)):rgbToHex(rgb);}
+  return l>0.5?rgbToHex(mix(rgb,[0,0,0],0.5)):rgbToHex(rgb);
+}
 function renderChip(){
-  var rgb=hexToRgb(current),ink=inkOn(rgb);
-  swatch.style.background=current;swatch.style.color=ink;
+  var rgb=hexToRgb(current),hsl=rgbToHsl(rgb),root=document.documentElement.style;
+  root.setProperty('--cur',current);
+  root.setProperty('--cur-ink',inkOn(rgb));
+  root.setProperty('--cur-ui',uiAccent(rgb));
   bigHex.textContent=current;
+  heroSub.textContent='RGB '+rgb.join(', ');
   if(!skipInput) hexInput.value=current;
   colorPicker.value=current.toLowerCase();
   formatsEl.innerHTML=formatsOf(current).map(function(f){
-    return '<li><span class="fk">'+f.k+'</span><code>'+f.v+'</code>'+
-      '<button type="button" class="btn sm" data-copy="'+f.v+'" data-label="'+f.k+'" aria-label="Salin '+f.k+'">Salin</button></li>';
+    return '<li><button type="button" class="fmt" data-copy="'+f.v+'" data-label="'+f.k+'" aria-label="Salin '+f.k+' '+f.v+'">'+
+      '<span class="fk">'+f.k+'</span><span class="fv">'+f.v+'</span><span class="fc">Salin</span></button></li>';
   }).join('');
   contrastEl.innerHTML=[['putih',[255,255,255],'#FFFFFF'],['hitam',[0,0,0],'#000000']].map(function(x){
     var r=contrast(rgb,x[1]);
@@ -385,12 +405,13 @@ function showReadout(step){
   ramp.querySelector('.readout').innerHTML=
     '<span class="dot" style="background:'+hx+'"></span><code>'+hx+'</code>'+
     '<span class="muted">'+name+' '+step.dataset.pct+'%</span>'+
-    '<button type="button" class="link" data-use="'+hx+'">Jadikan warna utama</button>';
+    '<button type="button" class="link" data-use="'+hx+'">Jadikan utama</button>';
 }
 function renderHistory(){
   var has=saved.length>0;
   histEmpty.hidden=has;histGrid.hidden=!has;
   copyAll.disabled=!has;copyCss.disabled=!has;clearBtn.disabled=!has;
+  histCount.hidden=!has;histCount.textContent=saved.length;
   histGrid.innerHTML=saved.map(function(h){
     return '<li class="hitem'+(h===current?' is-current':'')+'">'+
       '<button type="button" class="hbtn" data-pick="'+h+'" aria-label="Pakai '+h+'"><span class="sw" style="background:'+h+'"></span><span class="tx">'+h+'</span></button>'+
@@ -407,29 +428,48 @@ function setColor(hex,opts){
   if(opts&&opts.save) addHistory(h); else {renderHistory();persist();}
   return true;
 }
+if(darkUI.addEventListener) darkUI.addEventListener('change',renderChip);
 
-/* ---------- eyedropper ---------- */
+/* ---------- pipet layar ---------- */
+var desktop=!!(window.pipet&&window.pipet.pickScreen);
 var hasEye=('EyeDropper' in window);
 function showSupport(msg){supportEl.textContent=msg;supportEl.hidden=false;}
-if(!hasEye){
-  showSupport('Pipet layar butuh Chrome atau Edge di komputer. Di browser ini, tempel tangkapan layar atau pilih gambar di bagian bawah, lalu klik warnanya.');
+if(!desktop&&!hasEye){
+  showSupport('Pipet layar butuh aplikasi desktop atau Chrome/Edge di komputer. Di sini, pakai tab Gambar: tempel tangkapan layar lalu klik warnanya.');
 }
-eyeBtn.addEventListener('click',function(){
-  if(!hasEye){showSupport('Pipet layar butuh Chrome atau Edge di komputer. Pakai bagian "Ambil dari gambar" di bawah sebagai gantinya.');return;}
+pickBtn.addEventListener('click',function(){
+  if(desktop){
+    pickBtn.disabled=true;
+    window.pipet.pickScreen().then(function(hex){
+      if(hex){setColor(hex,{save:true});toast('Warna diambil: '+current);}
+    }).catch(function(){
+      toast('Pipet layar gagal dibuka.');
+    }).then(function(){pickBtn.disabled=false;});
+    return;
+  }
+  if(!hasEye){showSupport('Pipet layar tidak tersedia di browser ini. Pakai tab Gambar.');return;}
   var ed;
   try{ed=new window.EyeDropper();}catch(e){ed=null;}
   if(!ed){showSupport('Pipet layar tidak bisa dibuka di sini.');return;}
   ed.open().then(function(res){
-    supportEl.hidden=true;
-    setColor(res.sRGBHex,{save:true});
-    toast('Warna diambil: '+current);
+    supportEl.hidden=true;setColor(res.sRGBHex,{save:true});toast('Warna diambil: '+current);
   }).catch(function(err){
     if(err&&err.name==='AbortError') return;
-    showSupport('Pipet layar diblokir di tampilan ini. Buka halaman ini langsung di tab browser, atau tempel tangkapan layar di bagian "Ambil dari gambar".');
+    showSupport('Pipet layar diblokir di tampilan ini. Pakai tab Gambar.');
   });
 });
+if(desktop&&window.pipet.setAlwaysOnTop){
+  pinBtn.hidden=false;
+  pinBtn.addEventListener('click',function(){
+    var on=pinBtn.getAttribute('aria-pressed')!=='true';
+    window.pipet.setAlwaysOnTop(on).then(function(v){
+      pinBtn.setAttribute('aria-pressed',v?'true':'false');
+      toast(v?'Selalu di atas: aktif':'Selalu di atas: mati');
+    });
+  });
+}
 
-/* ---------- manual input ---------- */
+/* ---------- input manual ---------- */
 colorPicker.addEventListener('input',function(){setColor(colorPicker.value);});
 colorPicker.addEventListener('change',function(){setColor(colorPicker.value,{save:true});});
 hexInput.addEventListener('input',function(){
@@ -438,8 +478,9 @@ hexInput.addEventListener('input',function(){
 });
 hexInput.addEventListener('blur',function(){hexInput.value=current;});
 saveBtn.addEventListener('click',function(){addHistory(current);toast('Disimpan: '+current);});
+bigHex.addEventListener('click',function(){copyText(current,'HEX '+current);});
 
-/* ---------- delegated clicks ---------- */
+/* ---------- klik terdelegasi ---------- */
 formatsEl.addEventListener('click',function(e){
   var b=e.target.closest('[data-copy]');if(!b) return;
   copyText(b.dataset.copy,b.dataset.label+' '+b.dataset.copy);
@@ -462,7 +503,7 @@ histGrid.addEventListener('click',function(e){
   var d=e.target.closest('[data-del]');
   if(d){saved=saved.filter(function(h){return h!==d.dataset.del;});renderHistory();persist();return;}
   var p=e.target.closest('[data-pick]');
-  if(p){setColor(p.dataset.pick);window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+  if(p){setColor(p.dataset.pick);toast('Dipakai: '+p.dataset.pick);}
 });
 copyAll.addEventListener('click',function(){copyText(saved.join('\n'),saved.length+' kode HEX');});
 copyCss.addEventListener('click',function(){
@@ -475,7 +516,7 @@ clearBtn.addEventListener('click',function(){
   saved=[];renderHistory();persist();resetClear();toast('Riwayat dikosongkan');
 });
 
-/* ---------- image picker ---------- */
+/* ---------- ambil dari gambar ---------- */
 function drawSample(){
   var w=960,h=600;cv.width=w;cv.height=h;
   var g=ctx.createLinearGradient(0,0,0,h*0.72);
@@ -497,7 +538,7 @@ function drawSample(){
 function resetProbe(){
   probeHex.textContent='#------';probeDot.style.background='transparent';
   probeNote.textContent='Arahkan kursor ke gambar';
-  lctx.clearRect(0,0,121,121);
+  lctx.clearRect(0,0,99,99);
 }
 function loadImage(file){
   if(!file||!/^image\//.test(file.type)){toast('File itu bukan gambar.');return;}
@@ -520,8 +561,8 @@ function canvasPoint(e){
 }
 function pixelHex(x,y){var d=ctx.getImageData(x,y,1,1).data;return rgbToHex([d[0],d[1],d[2]]);}
 function drawLoupe(x,y){
-  var n=11,s=11;
-  lctx.imageSmoothingEnabled=false;lctx.clearRect(0,0,121,121);
+  var n=11,s=9;
+  lctx.imageSmoothingEnabled=false;lctx.clearRect(0,0,99,99);
   lctx.drawImage(cv,x-5,y-5,n,n,0,0,n*s,n*s);
   lctx.lineWidth=2;lctx.strokeStyle='#000';lctx.strokeRect(5*s,5*s,s,s);
   lctx.lineWidth=1;lctx.strokeStyle='#fff';lctx.strokeRect(5*s+1.5,5*s+1.5,s-3,s-3);
@@ -535,7 +576,7 @@ cv.addEventListener('pointermove',function(e){
 cv.addEventListener('click',function(e){
   var p=canvasPoint(e),hx=pixelHex(p[0],p[1]);
   setColor(hx,{save:true});
-  toast('Dipilih '+hx+'. Tone diperbarui di atas.');
+  toast('Dipilih '+hx);
 });
 fileIn.addEventListener('change',function(){
   var f=fileIn.files&&fileIn.files[0];if(f) loadImage(f);fileIn.value='';
@@ -546,17 +587,14 @@ sampleBtn.addEventListener('click',function(){drawSample();imgInfo.textContent='
 drop.addEventListener('drop',function(e){
   var files=Array.prototype.slice.call(e.dataTransfer&&e.dataTransfer.files||[]);
   var f=files.filter(function(x){return /^image\//.test(x.type);})[0];
-  if(f) loadImage(f); else toast('Seret file gambar ke sini.');
+  if(f){loadImage(f);selectTab(2);} else toast('Seret file gambar ke sini.');
 });
 document.addEventListener('paste',function(e){
   var items=e.clipboardData&&e.clipboardData.items;if(!items) return;
   for(var i=0;i<items.length;i++){
     if(items[i].type.indexOf('image/')===0){
       var f=items[i].getAsFile();
-      if(f){
-        e.preventDefault();loadImage(f);toast('Gambar ditempel. Klik untuk memilih warna.');
-        imgSec.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
-      }
+      if(f){e.preventDefault();loadImage(f);selectTab(2);toast('Gambar ditempel. Klik untuk memilih warna.');}
       break;
     }
   }
@@ -568,4 +606,5 @@ drawSample();
 setColor(current);
 })();
 </script>
+</body>
 </html>
