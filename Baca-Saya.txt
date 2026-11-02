@@ -1,0 +1,20 @@
+PIPET WARNA - versi aplikasi desktop (Windows)
+
+CARA MENJALANKAN
+1. Pasang Node.js sekali saja dari https://nodejs.org (pilih versi LTS).
+2. Ekstrak folder ini, lalu klik dua kali "Jalankan.bat".
+3. Pertama kali, komponen aplikasi diunduh otomatis (butuh internet, sekitar 100 MB).
+   Setelah itu aplikasi langsung terbuka tanpa unduhan lagi.
+
+CARA MEMAKAI
+- Klik "Pipet layar", arahkan ke warna mana pun di layar (termasuk di luar aplikasi), lalu klik.
+- Atau tempel tangkapan layar dengan Ctrl+V, atau pilih gambar, lalu klik warnanya.
+- Kode HEX, RGB, HSL, dan CMYK muncul, lengkap dengan deret tint, tone, dan shade.
+- Tekan Alt untuk menampilkan menu. Di menu Jendela ada "Selalu di atas" agar aplikasi
+  tetap terlihat saat kamu bekerja di aplikasi lain.
+
+CATATAN
+- Riwayat warna tersimpan otomatis di komputer ini.
+- Font Bricolage Grotesque dan IBM Plex Mono dimuat dari internet. Tanpa internet,
+  tampilan memakai font bawaan Windows dan fungsi tetap sama.
+- Versi ini belum diuji di Windows oleh pembuatnya. Kalau ada yang tidak jalan, kabari saya.

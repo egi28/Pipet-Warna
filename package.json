@@ -1,0 +1,28 @@
+{
+  "name": "pipet-warna",
+  "productName": "Pipet Warna",
+  "version": "1.0.0",
+  "description": "Pipet warna dengan kode HEX, RGB, HSL, CMYK dan deret tint, tone, shade",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --publish never"
+  },
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "latest"
+  },
+  "build": {
+    "appId": "com.pipetwarna.app",
+    "productName": "Pipet Warna",
+    "files": ["main.js", "index.html", "icon.png"],
+    "win": {
+      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "icon": "icon.ico"
+    },
+    "portable": {
+      "artifactName": "Pipet-Warna.exe"
+    }
+  },
+  "license": "MIT"
+}
