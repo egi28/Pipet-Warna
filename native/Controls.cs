@@ -229,7 +229,7 @@ namespace PipetWarna
             Font f = Fonts.Semi(14);
             float tw = Gfx.Width(g, "Pipet layar", f);
             float sx = pill.X + (pill.Width - (tw + 26)) / 2f;
-            Icons.Pipette(g, sx + 1, pill.Y + 28, 0.5f, cur, ink, 1f);
+            Icons.Pipette(g, sx + 1, pill.Y + 29, 0.52f, cur, ink, 0.9f);
             Gfx.Text(g, "Pipet layar", f, cur, new RectangleF(sx + 26, pill.Y, tw + 6, pill.Height),
                 StringAlignment.Near, StringAlignment.Center, false);
         }
@@ -681,6 +681,7 @@ namespace PipetWarna
 
     class HexBox : UiControl
     {
+        static Color Field { get { return Theme.Dark ? Color.FromArgb(10, 11, 12) : Theme.Panel2; } }
         readonly TextBox tb = new TextBox();
         Color accent = Color.Gray;
         bool suppress;
@@ -689,7 +690,7 @@ namespace PipetWarna
         public HexBox()
         {
             tb.BorderStyle = BorderStyle.None;
-            tb.BackColor = Theme.Panel2;
+            tb.BackColor = Field;
             tb.ForeColor = Theme.Fg;
             tb.MaxLength = 7;
             tb.CharacterCasing = CharacterCasing.Upper;
@@ -728,7 +729,7 @@ namespace PipetWarna
 
         protected override void Draw(Graphics g, float w, float h)
         {
-            Gfx.FillRound(g, Theme.Panel2, new RectangleF(0, 0, w, h), 12);
+            Gfx.FillRound(g, Field, new RectangleF(0, 0, w, h), 12);
             Gfx.StrokeRound(g, tb.Focused ? accent : Theme.Line,
                 new RectangleF(0.5f, 0.5f, w - 1, h - 1), 12, tb.Focused ? 2f : 1f);
             Gfx.Text(g, "#", Fonts.Mono(15, true), Theme.Muted, new RectangleF(14, 0, 20, h));

@@ -167,6 +167,8 @@ namespace PipetWarna
             return Color.FromArgb(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
         }
 
+        static Theme() { Load(); }
+
         public static void Load()
         {
             Dark = true;
@@ -297,19 +299,26 @@ namespace PipetWarna
             g.TranslateTransform(tipX, tipY);
             g.RotateTransform(45);
             g.ScaleTransform(scale, scale);
-            using (var path = new GraphicsPath())
+            using (var tube = new GraphicsPath())
+            using (var collar = Util.Round(new RectangleF(-5f, -18.5f, 10f, 4.5f), 1.8f))
+            using (var bulb = Util.Round(new RectangleF(-3.8f, -33f, 7.6f, 15.5f), 3.8f))
+            using (var pen = new Pen(line, Math.Max(0.01f, lineW / scale)))
+            using (var br = new SolidBrush(fill))
+            using (var glass = new SolidBrush(Color.FromArgb(Math.Min(255, fill.A), fill)))
             {
-                path.AddPolygon(new[] { new PointF(-1.8f, -9), new PointF(1.8f, -9), new PointF(0, 0) });
-                path.StartFigure();
-                using (var body = Util.Round(new RectangleF(-3.5f, -23, 7, 14), 2f)) path.AddPath(body, false);
-                path.StartFigure();
-                using (var cap = Util.Round(new RectangleF(-6.5f, -28, 13, 5), 2.5f)) path.AddPath(cap, false);
-                using (var b = new SolidBrush(fill)) g.FillPath(b, path);
-                using (var p = new Pen(line, lineW / scale))
-                {
-                    p.LineJoin = LineJoin.Round;
-                    g.DrawPath(p, path);
-                }
+                pen.LineJoin = LineJoin.Round;
+                tube.AddPolygon(new[] { new PointF(-0.8f, -0.6f), new PointF(0.8f, -0.6f),
+                    new PointF(2.8f, -14f), new PointF(-2.8f, -14f) });
+                g.FillPath(glass, tube);
+                g.FillPath(br, bulb);
+                g.FillPath(br, collar);
+                g.DrawPath(pen, tube);
+                g.DrawPath(pen, bulb);
+                g.DrawPath(pen, collar);
+                // cairan di ujung tabung
+                using (var liq = new SolidBrush(line))
+                    g.FillPolygon(liq, new[] { new PointF(-0.8f, -0.6f), new PointF(0.8f, -0.6f),
+                        new PointF(1.5f, -5.5f), new PointF(-1.5f, -5.5f) });
             }
             g.Restore(st);
         }
