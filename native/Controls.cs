@@ -775,4 +775,17 @@ namespace PipetWarna
                 StringAlignment.Center, StringAlignment.Center, false);
         }
     }
+
+    class FooterView : UiControl
+    {
+        public override float LogicalHeight { get { return 28; } }
+
+        protected override void Draw(Graphics g, float w, float h)
+        {
+            g.Clear(Theme.Panel);
+            Gfx.Fill(g, Theme.Line, new RectangleF(0, 0, w, 1));
+            Gfx.Text(g, "Created by Egi Yudistia Amanda", Fonts.Ui(11), Theme.Muted,
+                new RectangleF(0, 1, w, h - 1), StringAlignment.Center, StringAlignment.Center, false);
+        }
+    }
 }
