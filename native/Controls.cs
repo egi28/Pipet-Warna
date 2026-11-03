@@ -275,7 +275,8 @@ namespace PipetWarna
         Color cur = Color.Gray;
         bool pinned, down, inside;
         int hot; // 0 none, 1 pin, 2 tombol bulat, 4 tema
-        float prox, pinT, themeT, pressT;
+        float prox, pinT, themeT, pressT, tipPin, tipTheme;
+        int tipHot;
         PointF mp;
         long burstT0 = -100000, themeT0 = -100000;
         public event Action PickClicked, PinClicked, ThemeClicked;
@@ -295,6 +296,12 @@ namespace PipetWarna
             return dx * dx + dy * dy <= R * R;
         }
 
+        static float Dist(PointF p, RectangleF r)
+        {
+            float dx = p.X - (r.X + r.Width / 2f), dy = p.Y - (r.Y + r.Height / 2f);
+            return (float)Math.Sqrt(dx * dx + dy * dy);
+        }
+
         float Proximity()
         {
             if (!inside) return 0f;
@@ -311,6 +318,8 @@ namespace PipetWarna
             m |= Approach(ref pinT, hot == 1 ? 1f : 0f);
             m |= Approach(ref themeT, hot == 4 ? 1f : 0f);
             m |= Approach(ref pressT, down && hot == 2 ? 1f : 0f, 0.4f);
+            m |= Approach(ref tipPin, tipHot == 1 ? 1f : 0f, 0.25f);
+            m |= Approach(ref tipTheme, tipHot == 4 ? 1f : 0f, 0.25f);
             long now = clk.ElapsedMilliseconds;
             if (now - burstT0 < 650 || now - themeT0 < 450 || prox > 0.02f) m = true;
             return m;
@@ -427,6 +436,24 @@ namespace PipetWarna
 
             Gfx.Text(g, "Pipet layar", Fonts.Semi(12), soft, new RectangleF(c.X - 60, h - 26, 120, 18),
                 StringAlignment.Center, StringAlignment.Center, false);
+
+            DrawTip(g, w, tr, Theme.Dark ? "Mode terang" : "Mode gelap", tipTheme);
+            DrawTip(g, w, pr, pinned ? "Lepas sematan" : "Selalu di atas", tipPin);
+        }
+
+        void DrawTip(Graphics g, float w, RectangleF anchor, string text, float t)
+        {
+            if (t < 0.03f) return;
+            Font f = Fonts.Semi(11);
+            float tw = Gfx.Width(g, text, f);
+            float bw = tw + 20, bh = 24;
+            float x = Math.Max(6, Math.Min(w - bw - 6, anchor.X + anchor.Width / 2f - bw / 2f));
+            float y = anchor.Bottom + 6 + (1f - t) * 4f;
+            var r = new RectangleF(x, y, bw, bh);
+            Gfx.FillRound(g, Color.FromArgb((int)(60 * t), 0, 0, 0), new RectangleF(r.X, r.Y + 2, r.Width, r.Height), 8);
+            Gfx.FillRound(g, Color.FromArgb((int)(240 * t), 18, 20, 24), r, 8);
+            Gfx.Text(g, text, f, Color.FromArgb((int)(255 * t), 255, 255, 255), r,
+                StringAlignment.Center, StringAlignment.Center, false);
         }
 
         int Hit(PointF p)
@@ -444,12 +471,18 @@ namespace PipetWarna
             inside = true;
             int h = Hit(mp);
             if (h != hot) { hot = h; SetHand(h != 0); }
+            int th = 0;
+            RectangleF pr0 = PinRect(), tr0 = ThemeRect();
+            if (Dist(mp, pr0) < 26) th = 1;
+            else if (Dist(mp, tr0) < 26) th = 4;
+            tipHot = th;
             Kick();
         }
 
         protected override void HoverLeave()
         {
             hot = 0;
+            tipHot = 0;
             down = false;
             inside = false;
             Kick();
@@ -1052,6 +1085,75 @@ namespace PipetWarna
             Gfx.FillRound(g, Theme.Fg, new RectangleF(0, 0, w, h), h / 2);
             Gfx.Text(g, text, Fonts.Semi(13), Theme.Bg, new RectangleF(0, 0, w, h),
                 StringAlignment.Center, StringAlignment.Center, false);
+        }
+    }
+
+    class ActionButton : UiControl
+    {
+        readonly string text;
+        Color accent = Color.Gray;
+        bool hovered, down;
+        float hov, press;
+        public event Action Clicked;
+
+        public ActionButton(string text) { this.text = text; }
+        public override float LogicalHeight { get { return 48; } }
+        public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
+
+        protected override bool Step()
+        {
+            bool m = false;
+            m |= Approach(ref hov, hovered ? 1f : 0f);
+            m |= Approach(ref press, down ? 1f : 0f, 0.4f);
+            return m;
+        }
+
+        protected override void Draw(Graphics g, float w, float h)
+        {
+            Color ink = Util.InkOn(accent);
+            float sc = 1f + 0.01f * hov - 0.03f * press;
+            GraphicsState st = g.Save();
+            g.TranslateTransform(w / 2f, h / 2f);
+            g.ScaleTransform(sc, sc);
+            g.TranslateTransform(-w / 2f, -h / 2f);
+            var r = new RectangleF(0, 0, w, h - 4);
+            Gfx.FillRound(g, Color.FromArgb((int)(40 + 30 * hov), 0, 0, 0), new RectangleF(3, 4, w - 6, h - 4), 22);
+            using (var p = Util.Round(r, 22))
+            using (var gb = new LinearGradientBrush(r, Util.Mix(accent, Color.White, 0.08 + 0.10 * hov),
+                Util.Mix(accent, Color.Black, 0.12), 90f))
+                g.FillPath(gb, p);
+            DrawRipples(g, r, 22, ink);
+
+            Font f = Fonts.Semi(14);
+            float tw = Gfx.Width(g, text, f);
+            float sx = (w - (tw + 30)) / 2f, cy = r.Height / 2f;
+            using (var pen = new Pen(ink, 2f))
+            {
+                pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
+                g.DrawLine(pen, sx + 8, cy - 8, sx + 8, cy + 3);
+                g.DrawLines(pen, new[] { new PointF(sx + 3.5f, cy - 1.5f), new PointF(sx + 8, cy + 3), new PointF(sx + 12.5f, cy - 1.5f) });
+                g.DrawLines(pen, new[] { new PointF(sx + 1, cy + 3), new PointF(sx + 1, cy + 8), new PointF(sx + 15, cy + 8), new PointF(sx + 15, cy + 3) });
+            }
+            Gfx.Text(g, text, f, ink, new RectangleF(sx + 28, 0, tw + 8, r.Height),
+                StringAlignment.Near, StringAlignment.Center, false);
+            g.Restore(st);
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hovered = true; SetHand(true); Kick(); }
+        protected override void HoverLeave() { hovered = false; down = false; Kick(); }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button != MouseButtons.Left) return;
+            down = true;
+            StartRipple(Lp(e));
+            Kick();
+        }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); down = false; Kick(); }
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+            if (e.Button == MouseButtons.Left && Clicked != null) Clicked();
         }
     }
 
