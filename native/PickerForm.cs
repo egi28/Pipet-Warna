@@ -205,7 +205,7 @@ namespace PipetWarna
 
             var hint = new RectangleF(b.X, info.Bottom + 6, BoxW, 20);
             Gfx.FillRound(g, Color.FromArgb(200, 16, 18, 20), hint, 10);
-            Gfx.Text(g, "Klik: ambil   Esc: batal", Fonts.Ui(11), Color.FromArgb(210, 255, 255, 255), hint,
+            Gfx.Text(g, Loc.T("hint"), Fonts.Ui(11), Color.FromArgb(210, 255, 255, 255), hint,
                 StringAlignment.Center, StringAlignment.Center, false);
         }
 

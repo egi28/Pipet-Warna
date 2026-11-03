@@ -11,6 +11,8 @@ namespace PipetWarna
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
+            Store.Load();
+            Loc.Init();
             MainForm main = null;
             using (var splash = new SplashForm())
             {

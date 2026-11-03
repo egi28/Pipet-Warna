@@ -13,10 +13,11 @@ namespace PipetWarna
         readonly Page[] pages = { new Page(), new Page(), new Page(), new Page() };
         readonly HexBox hex = new HexBox();
         readonly FormatList fmt = new FormatList();
-        readonly RampView tint = new RampView("Tint", "campur putih", Color.White);
-        readonly RampView tone = new RampView("Tone", "campur abu-abu", Color.FromArgb(128, 128, 128));
-        readonly RampView shade = new RampView("Shade", "campur hitam", Color.Black);
+        readonly RampView tint = new RampView("Tint", "tint_sub", Color.White);
+        readonly RampView tone = new RampView("Tone", "tone_sub", Color.FromArgb(128, 128, 128));
+        readonly RampView shade = new RampView("Shade", "shade_sub", Color.Black);
         readonly SwatchGrid grid = new SwatchGrid();
+        readonly ActionButton saveAll = new ActionButton("save_all");
         readonly AboutView about = new AboutView();
         readonly Toast toast = new Toast();
         readonly FooterView footer = new FooterView();
@@ -26,6 +27,7 @@ namespace PipetWarna
         {
             Theme.Load();
             Store.Load();
+            Loc.Init();
             if (Store.ThemePref == "light") Theme.Set(false);
             else if (Store.ThemePref == "dark") Theme.Set(true);
 
@@ -46,6 +48,7 @@ namespace PipetWarna
             pages[1].AddItem(tint);
             pages[1].AddItem(tone);
             pages[1].AddItem(shade);
+            pages[2].AddItem(saveAll);
             pages[2].AddItem(grid);
             pages[3].AddItem(about);
 
@@ -57,6 +60,8 @@ namespace PipetWarna
             header.PickClicked += DoPick;
             header.PinClicked += TogglePin;
             header.ThemeClicked += ToggleTheme;
+            header.LangClicked += ToggleLang;
+            saveAll.Clicked += SaveAllZip;
             fmt.Copied += (k, v) => CopyToast(v);
             hex.Submitted += c => SetColor(c, true);
             tint.ColorClicked += c => CopyToast(Util.Hex(c));
@@ -92,6 +97,7 @@ namespace PipetWarna
             shade.Cur = cur;
             tabs.Accent = acc;
             about.Accent = acc;
+            saveAll.Accent = acc;
             hex.Accent = acc;
             hex.SetColor(cur);
             grid.CurrentHex = Util.Hex(cur);
@@ -120,11 +126,44 @@ namespace PipetWarna
                 {
                     using (Bitmap bmp = Exporter.RenderFlat(c))
                         Exporter.SaveJpg(bmp, dlg.FileName);
-                    toast.ShowText("Tersimpan: JPG 800\u00D7800", this);
+                    toast.ShowText(Loc.T("saved_jpg"), this);
                 }
                 catch (Exception)
                 {
-                    toast.ShowText("Gagal menyimpan gambar", this);
+                    toast.ShowText(Loc.T("save_fail"), this);
+                }
+            }
+        }
+
+        void ToggleLang()
+        {
+            Loc.En = !Loc.En;
+            Store.LangPref = Loc.En ? "en" : "id";
+            Store.Save();
+            Invalidate(true);
+        }
+
+        void SaveAllZip()
+        {
+            if (Store.History.Count == 0)
+            {
+                toast.ShowText(Loc.T("hist_empty"), this);
+                return;
+            }
+            using (var dlg = new SaveFileDialog())
+            {
+                dlg.Filter = "ZIP|*.zip";
+                dlg.FileName = "Pipet-Warna-Palet.zip";
+                dlg.DefaultExt = "zip";
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    Exporter.SaveZip(Store.History, dlg.FileName);
+                    toast.ShowText(Loc.T("saved_zip") + " (" + Store.History.Count + ")", this);
+                }
+                catch (Exception)
+                {
+                    toast.ShowText(Loc.T("save_fail"), this);
                 }
             }
         }
@@ -168,14 +207,14 @@ namespace PipetWarna
         void CopyToast(string text)
         {
             Util.CopyText(text);
-            toast.ShowText("Disalin  " + text, this);
+            toast.ShowText(Loc.T("copied") + "  " + text, this);
         }
 
         void TogglePin()
         {
             TopMost = !TopMost;
             header.Pinned = TopMost;
-            toast.ShowText(TopMost ? "Selalu di atas: aktif" : "Selalu di atas: mati", this);
+            toast.ShowText(Loc.T(TopMost ? "pin_on" : "pin_off"), this);
         }
 
         void DoPick()
@@ -216,7 +255,7 @@ namespace PipetWarna
                     File.WriteAllText(Path.Combine(dir, "error.txt"), ex.ToString());
                 }
                 catch (Exception) { }
-                MessageBox.Show(this, "Pipet layar gagal:\n\n" + ex.Message, "Pipet Warna");
+                MessageBox.Show(this, Loc.T("pick_fail") + "\n\n" + ex.Message, "Pipet Warna");
             }
             finally
             {

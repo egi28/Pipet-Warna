@@ -187,7 +187,7 @@ namespace PipetWarna
 
     class TabBar : UiControl
     {
-        public readonly string[] Names = { "Kode", "Tone", "Riwayat", "About" };
+        public readonly string[] Names = { "tab_code", "tab_tone", "tab_history", "tab_about" };
         int index, badge, hot = -1;
         float pos;
         Color accent = Color.Gray;
@@ -221,12 +221,12 @@ namespace PipetWarna
                 bool sel = i == index;
                 Color col = sel || hot == i ? Theme.Fg : Theme.Muted;
                 float x = tr.X + 4 + i * seg;
-                float textW = Gfx.Width(g, Names[i], f);
+                float textW = Gfx.Width(g, Loc.T(Names[i]), f);
                 bool hasBadge = i == 2 && badge > 0;
                 string bt = badge > 99 ? "99+" : badge.ToString();
                 float bw = hasBadge ? (bt.Length > 2 ? 28 : 20) : 0;
                 float x0 = x + (seg - textW - (hasBadge ? bw + 6 : 0)) / 2f;
-                Gfx.Text(g, Names[i], f, col, new RectangleF(x0, tr.Y, textW + 4, tr.Height),
+                Gfx.Text(g, Loc.T(Names[i]), f, col, new RectangleF(x0, tr.Y, textW + 4, tr.Height),
                     StringAlignment.Near, StringAlignment.Center, false);
                 if (hasBadge)
                 {
@@ -275,11 +275,11 @@ namespace PipetWarna
         Color cur = Color.Gray;
         bool pinned, down, inside;
         int hot; // 0 none, 1 pin, 2 tombol bulat, 4 tema
-        float prox, pinT, themeT, pressT, tipPin, tipTheme;
+        float prox, pinT, themeT, pressT, tipPin, tipTheme, tipLang, langT;
         int tipHot;
         PointF mp;
         long burstT0 = -100000, themeT0 = -100000;
-        public event Action PickClicked, PinClicked, ThemeClicked;
+        public event Action PickClicked, PinClicked, ThemeClicked, LangClicked;
 
         public override float LogicalHeight { get { return 156; } }
         public Color Cur { get { return cur; } set { cur = value; Invalidate(); } }
@@ -287,6 +287,7 @@ namespace PipetWarna
 
         RectangleF PinRect() { return new RectangleF(Width / S - 46, 8, 32, 32); }
         RectangleF ThemeRect() { return new RectangleF(Width / S - 82, 8, 32, 32); }
+        RectangleF LangRect() { return new RectangleF(Width / S - 118, 8, 32, 32); }
         PointF Center() { return new PointF(Width / S / 2f, 80); }
 
         bool OnCircle(PointF p)
@@ -318,6 +319,8 @@ namespace PipetWarna
             m |= Approach(ref pinT, hot == 1 ? 1f : 0f);
             m |= Approach(ref themeT, hot == 4 ? 1f : 0f);
             m |= Approach(ref pressT, down && hot == 2 ? 1f : 0f, 0.4f);
+            m |= Approach(ref langT, hot == 5 ? 1f : 0f);
+            m |= Approach(ref tipLang, tipHot == 5 ? 1f : 0f, 0.25f);
             m |= Approach(ref tipPin, tipHot == 1 ? 1f : 0f, 0.25f);
             m |= Approach(ref tipTheme, tipHot == 4 ? 1f : 0f, 0.25f);
             long now = clk.ElapsedMilliseconds;
@@ -383,6 +386,20 @@ namespace PipetWarna
             float ang = tb >= 0 && tb < 1 ? 180f * (1f - (1f - tb) * (1f - tb)) : 0f;
             DrawThemeIcon(g, tr, ink, ang);
 
+            RectangleF lr = LangRect();
+            int la = (int)(55 * langT);
+            if (la > 0)
+                using (var b = new SolidBrush(Color.FromArgb(la, ink))) g.FillEllipse(b, lr);
+            {
+                float gx = lr.X + 16, gy = lr.Y + 16;
+                using (var gp = new Pen(ink, 1.5f))
+                {
+                    g.DrawEllipse(gp, gx - 8, gy - 8, 16, 16);
+                    g.DrawEllipse(gp, gx - 3.5f, gy - 8, 7, 16);
+                    g.DrawLine(gp, gx - 8, gy, gx + 8, gy);
+                }
+            }
+
             RectangleF pr = PinRect();
             int pa = (int)(pinned ? 40 + 30 * pinT : 55 * pinT);
             if (pa > 0)
@@ -431,11 +448,12 @@ namespace PipetWarna
                     g.DrawEllipse(pen, c.X - rad, c.Y - rad, rad * 2, rad * 2);
             }
 
-            Gfx.Text(g, "Pipet layar", Fonts.Semi(12), soft, new RectangleF(c.X - 60, h - 26, 120, 18),
+            Gfx.Text(g, Loc.T("pick"), Fonts.Semi(12), soft, new RectangleF(c.X - 60, h - 26, 120, 18),
                 StringAlignment.Center, StringAlignment.Center, false);
 
-            DrawTip(g, w, tr, Theme.Dark ? "Mode terang" : "Mode gelap", tipTheme);
-            DrawTip(g, w, pr, pinned ? "Lepas sematan" : "Selalu di atas", tipPin);
+            DrawTip(g, w, lr, Loc.T("tip_lang"), tipLang);
+            DrawTip(g, w, tr, Loc.T(Theme.Dark ? "tip_light" : "tip_dark"), tipTheme);
+            DrawTip(g, w, pr, Loc.T(pinned ? "tip_unpin" : "tip_pin"), tipPin);
         }
 
         void DrawTip(Graphics g, float w, RectangleF anchor, string text, float t)
@@ -458,6 +476,7 @@ namespace PipetWarna
             if (OnCircle(p)) return 2;
             if (PinRect().Contains(p)) return 1;
             if (ThemeRect().Contains(p)) return 4;
+            if (LangRect().Contains(p)) return 5;
             return 0;
         }
 
@@ -472,6 +491,7 @@ namespace PipetWarna
             RectangleF pr0 = PinRect(), tr0 = ThemeRect();
             if (Dist(mp, pr0) < 26) th = 1;
             else if (Dist(mp, tr0) < 26) th = 4;
+            else if (Dist(mp, LangRect()) < 26) th = 5;
             tipHot = th;
             Kick();
         }
@@ -512,6 +532,10 @@ namespace PipetWarna
             int h = Hit(Lp(e));
             if (h == 1 && PinClicked != null) PinClicked();
             else if (h == 2 && PickClicked != null) PickClicked();
+            else if (h == 5)
+            {
+                if (LangClicked != null) LangClicked();
+            }
             else if (h == 4)
             {
                 themeT0 = clk.ElapsedMilliseconds;
@@ -566,7 +590,7 @@ namespace PipetWarna
                 }
                 Gfx.Text(g, rows[i].Key, Fonts.Semi(12), Theme.Muted, new RectangleF(16, y, 90, RowH));
                 bool fl = flash == i;
-                Gfx.Text(g, fl ? "Disalin" : rows[i].Value, Fonts.Mono(13), fl ? accent : Theme.Fg,
+                Gfx.Text(g, fl ? Loc.T("copied") : rows[i].Value, Fonts.Mono(13), fl ? accent : Theme.Fg,
                     new RectangleF(108, y, w - 124, RowH));
             }
             DrawRipples(g, new RectangleF(4, rippleRow * RowH + 3, w - 8, RowH - 6), 8, accent);
@@ -670,7 +694,7 @@ namespace PipetWarna
         protected override void Draw(Graphics g, float w, float h)
         {
             Gfx.Text(g, title, Fonts.Semi(13), Theme.Fg, new RectangleF(2, 0, 90, 24));
-            Gfx.Text(g, subtitle, Fonts.Ui(12), Theme.Muted, new RectangleF(70, 0, w - 70, 24));
+            Gfx.Text(g, Loc.T(subtitle), Fonts.Ui(12), Theme.Muted, new RectangleF(70, 0, w - 70, 24));
             for (int i = 0; i < 9; i++)
             {
                 RectangleF r = Cell(i, w);
@@ -888,9 +912,9 @@ namespace PipetWarna
             if (items.Count == 0)
             {
                 Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 12);
-                Gfx.Text(g, "Belum ada warna", Fonts.Semi(14), Theme.Fg,
+                Gfx.Text(g, Loc.T("empty_1"), Fonts.Semi(14), Theme.Fg,
                     new RectangleF(0, h / 2 - 22, w, 24), StringAlignment.Center, StringAlignment.Center);
-                Gfx.Text(g, "Warna yang kamu ambil tersimpan di sini", Fonts.Ui(12), Theme.Muted,
+                Gfx.Text(g, Loc.T("empty_2"), Fonts.Ui(12), Theme.Muted,
                     new RectangleF(0, h / 2 + 2, w, 22), StringAlignment.Center, StringAlignment.Center);
                 Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 12);
                 return;
@@ -917,11 +941,11 @@ namespace PipetWarna
                         PointF sc = SaveCenter(r);
                         float k = 0.7f + 0.3f * saveT;
                         using (var cb = new SolidBrush(Color.FromArgb((int)(235 * saveT), ink)))
-                            g.FillEllipse(cb, sc.X - 18 * k, sc.Y - 18 * k, 36 * k, 36 * k);
+                            g.FillEllipse(cb, sc.X - 13 * k, sc.Y - 13 * k, 26 * k, 26 * k);
                         using (var pen = new Pen(Color.FromArgb((int)(255 * saveT), c), 2.2f))
                         {
                             pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
-                            float u = k;
+                            float u = 0.62f * k;
                             g.DrawLine(pen, sc.X, sc.Y - 7 * u, sc.X, sc.Y + 3 * u);
                             g.DrawLines(pen, new[] { new PointF(sc.X - 4.5f * u, sc.Y - 1.5f * u), new PointF(sc.X, sc.Y + 3 * u), new PointF(sc.X + 4.5f * u, sc.Y - 1.5f * u) });
                             g.DrawLines(pen, new[] { new PointF(sc.X - 7 * u, sc.Y + 3 * u), new PointF(sc.X - 7 * u, sc.Y + 8 * u), new PointF(sc.X + 7 * u, sc.Y + 8 * u), new PointF(sc.X + 7 * u, sc.Y + 3 * u) });
@@ -948,7 +972,7 @@ namespace PipetWarna
         {
             bool near = false;
             if (hot >= 0 && hot < items.Count)
-                near = DistTo(mp, SaveCenter(Cell(hot, Width / S))) < 34;
+                near = DistTo(mp, SaveCenter(Cell(hot, Width / S))) < 26;
             return Approach(ref saveT, near ? 1f : 0f, 0.28f);
         }
 
@@ -1003,7 +1027,7 @@ namespace PipetWarna
                 if (Deleted != null) Deleted(items[i]);
                 return;
             }
-            if (saveT > 0.3f && DistTo(p, SaveCenter(Cell(i, Width / S))) <= 18)
+            if (saveT > 0.3f && DistTo(p, SaveCenter(Cell(i, Width / S))) <= 14)
             {
                 if (SaveRequested != null) SaveRequested(items[i]);
                 return;
@@ -1167,7 +1191,7 @@ namespace PipetWarna
             DrawRipples(g, r, 22, ink);
 
             Font f = Fonts.Semi(14);
-            float tw = Gfx.Width(g, text, f);
+            float tw = Gfx.Width(g, Loc.T(text), f);
             float sx = (w - (tw + 30)) / 2f, cy = r.Height / 2f;
             using (var pen = new Pen(ink, 2f))
             {
@@ -1176,7 +1200,7 @@ namespace PipetWarna
                 g.DrawLines(pen, new[] { new PointF(sx + 3.5f, cy - 1.5f), new PointF(sx + 8, cy + 3), new PointF(sx + 12.5f, cy - 1.5f) });
                 g.DrawLines(pen, new[] { new PointF(sx + 1, cy + 3), new PointF(sx + 1, cy + 8), new PointF(sx + 15, cy + 8), new PointF(sx + 15, cy + 3) });
             }
-            Gfx.Text(g, text, f, ink, new RectangleF(sx + 28, 0, tw + 8, r.Height),
+            Gfx.Text(g, Loc.T(text), f, ink, new RectangleF(sx + 28, 0, tw + 8, r.Height),
                 StringAlignment.Near, StringAlignment.Center, false);
             g.Restore(st);
         }
@@ -1232,9 +1256,9 @@ namespace PipetWarna
         {
             Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 16);
             Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 16);
-            Gfx.Text(g, "Selalu support", Fonts.Bold(28), Theme.Fg, new RectangleF(0, 34, w, 44),
+            Gfx.Text(g, Loc.T("about_1"), Fonts.Bold(28), Theme.Fg, new RectangleF(0, 34, w, 44),
                 StringAlignment.Center, StringAlignment.Center, false);
-            Gfx.Text(g, "Vibe Coder indonesia.", Fonts.Semi(18), accent, new RectangleF(0, 80, w, 30),
+            Gfx.Text(g, Loc.T("about_2"), Fonts.Semi(18), accent, new RectangleF(0, 80, w, 30),
                 StringAlignment.Center, StringAlignment.Center, false);
 
             // hati pixel berdenyut (loop seperti gif, 6 bingkai)

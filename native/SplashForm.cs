@@ -83,7 +83,7 @@ namespace PipetWarna
 
             Gfx.Text(g, "Pipet Warna", Fonts.Bold(30), Color.White,
                 new RectangleF(0, 158, w, 44), StringAlignment.Center, StringAlignment.Center, false);
-            Gfx.Text(g, "Pengambil kode warna layar", Fonts.Ui(13), Color.FromArgb(150, 170, 200),
+            Gfx.Text(g, Loc.T("splash_sub"), Fonts.Ui(13), Color.FromArgb(150, 170, 200),
                 new RectangleF(0, 202, w, 22), StringAlignment.Center, StringAlignment.Center, false);
             Gfx.Text(g, "Created by Egi Yudistia Amanda", Fonts.Semi(12), Color.FromArgb(200, 215, 235),
                 new RectangleF(0, 270, w, 22), StringAlignment.Center, StringAlignment.Center, false);

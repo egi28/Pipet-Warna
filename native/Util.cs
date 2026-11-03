@@ -390,7 +390,8 @@ namespace PipetWarna
     {
         public static Color Current = Color.FromArgb(0x3E, 0x7C, 0x6B);
         public static List<string> History = new List<string>();
-        public static string ThemePref;
+        public static string ThemePref, LangPref;
+        static bool loaded;
 
         static string Dir
         {
@@ -404,6 +405,8 @@ namespace PipetWarna
 
         public static void Load()
         {
+            if (loaded) return;
+            loaded = true;
             try
             {
                 if (!File.Exists(FilePath)) return;
@@ -413,6 +416,10 @@ namespace PipetWarna
                     if (line.StartsWith("current=", StringComparison.Ordinal))
                     {
                         if (Util.TryParseHex(line.Substring(8), out c)) Current = c;
+                    }
+                    else if (line.StartsWith("lang=", StringComparison.Ordinal))
+                    {
+                        LangPref = line.Substring(5).Trim();
                     }
                     else if (line.StartsWith("theme=", StringComparison.Ordinal))
                     {
@@ -439,6 +446,7 @@ namespace PipetWarna
                 Directory.CreateDirectory(Dir);
                 var lines = new List<string> { "current=" + Util.Hex(Current) };
                 if (ThemePref != null) lines.Add("theme=" + ThemePref);
+                if (LangPref != null) lines.Add("lang=" + LangPref);
                 lines.AddRange(History.Select(h => "h=" + h));
                 File.WriteAllLines(FilePath, lines);
             }
