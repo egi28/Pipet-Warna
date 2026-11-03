@@ -374,9 +374,6 @@ namespace PipetWarna
                 Color.FromArgb(46, 255, 255, 255), Color.FromArgb(56, 0, 0, 0), 90f))
                 g.FillRectangle(lg, 0, 0, w, h);
 
-            Icons.Pipette(g, 20, 32, 0.5f, ink, cur, 1f);
-            Gfx.Text(g, "Pipet Warna", Fonts.Semi(13), soft, new RectangleF(34, 12, 160, 22));
-
             // tombol tema + pin
             RectangleF tr = ThemeRect();
             int ta = (int)(55 * themeT);
@@ -1175,7 +1172,7 @@ namespace PipetWarna
         };
         Color accent = Color.Gray;
 
-        public override float LogicalHeight { get { return 330; } }
+        public override float LogicalHeight { get { return 372; } }
         public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
 
         protected override bool Step() { return Visible; }
@@ -1224,6 +1221,10 @@ namespace PipetWarna
                 if (frame == 3) Sparkle(g, sp, ox + hw + 14, oy + hh * 0.6f, 3);
             }
             g.SmoothingMode = old;
+
+            Gfx.FillRound(g, Theme.Line, new RectangleF(w / 2 - 24, h - 62, 48, 2), 1);
+            Gfx.Text(g, "Created by Egi Yudistia Amanda", Fonts.Semi(13), Theme.Muted,
+                new RectangleF(0, h - 52, w, 28), StringAlignment.Center, StringAlignment.Center, false);
         }
 
         static void Sparkle(Graphics g, Color c, float x, float y, float u)

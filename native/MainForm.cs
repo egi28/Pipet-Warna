@@ -54,7 +54,6 @@ namespace PipetWarna
             foreach (Page p in pages) Controls.Add(p);
             Controls.Add(tabs);
             Controls.Add(header);
-            Controls.Add(footer);
             Controls.Add(toast);
 
             header.PickClicked += DoPick;
@@ -257,8 +256,7 @@ namespace PipetWarna
             int th = (int)Math.Round(tabs.LogicalHeight * s);
             header.SetBounds(0, 0, w, hh);
             tabs.SetBounds(0, hh, w, th);
-            int fh = (int)Math.Round(footer.LogicalHeight * s);
-            footer.SetBounds(0, ClientSize.Height - fh, w, fh);
+            int fh = 0;
             int ph = Math.Max(10, ClientSize.Height - hh - th - fh);
             foreach (Page p in pages)
             {
