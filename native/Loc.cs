@@ -23,6 +23,7 @@ namespace PipetWarna
             { "tint_sub", new[] { "campur putih", "mix with white" } },
             { "tone_sub", new[] { "campur abu-abu", "mix with gray" } },
             { "shade_sub", new[] { "campur hitam", "mix with black" } },
+            { "ramp_hint", new[] { "Klik warna untuk menyalin", "Click a color to copy" } },
             { "empty_1", new[] { "Belum ada warna", "No colors yet" } },
             { "empty_2", new[] { "Warna yang kamu ambil tersimpan di sini", "Colors you pick are saved here" } },
             { "save_all", new[] { "Simpan semuanya", "Save all" } },

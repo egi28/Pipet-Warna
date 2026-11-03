@@ -679,7 +679,7 @@ namespace PipetWarna
             this.target = target;
         }
 
-        public override float LogicalHeight { get { return 100; } }
+        public override float LogicalHeight { get { return 130; } }
         public Color Cur { get { return cur; } set { cur = value; Invalidate(); } }
 
         Color At(int i) { return Util.Mix(cur, target, (i + 1) / 10.0); }
@@ -687,29 +687,35 @@ namespace PipetWarna
         RectangleF Cell(int i, float w)
         {
             float gap = 4;
-            float cw = (w - gap * 8) / 9f;
-            return new RectangleF(i * (cw + gap), 30, cw, 50);
+            float cw = (w - 24 - gap * 8) / 9f;
+            return new RectangleF(12 + i * (cw + gap), 42, cw, 44);
         }
 
         protected override void Draw(Graphics g, float w, float h)
         {
-            Gfx.Text(g, title, Fonts.Semi(13), Theme.Fg, new RectangleF(2, 0, 90, 24));
-            Gfx.Text(g, Loc.T(subtitle), Fonts.Ui(12), Theme.Muted, new RectangleF(70, 0, w - 70, 24));
+            Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 14);
+            Gfx.Text(g, title, Fonts.Bold(14), Theme.Fg, new RectangleF(14, 10, 90, 26));
+            Gfx.Text(g, Loc.T(subtitle), Fonts.Ui(12), Theme.Muted, new RectangleF(w - 194, 10, 180, 26),
+                StringAlignment.Far, StringAlignment.Center);
             for (int i = 0; i < 9; i++)
             {
                 RectangleF r = Cell(i, w);
                 Color c = At(i);
-                if (hot == i) r = new RectangleF(r.X - 1, r.Y - 4, r.Width + 2, r.Height + 4);
+                bool on = hot == i;
+                if (on) r = new RectangleF(r.X, r.Y - 3, r.Width, r.Height + 3);
                 Gfx.FillRound(g, c, r, 8);
-                Gfx.StrokeRound(g, hot == i ? Theme.Focus : Theme.Line, r, 8, hot == i ? 2f : 1f);
-                if (hot == i)
-                    Gfx.Text(g, Util.Hex(c), Fonts.Mono(11, true), Theme.Fg,
-                        new RectangleF(0, 82, w, 16), StringAlignment.Center, StringAlignment.Center, false);
-                else
-                    Gfx.Text(g, ((i + 1) * 10).ToString(), Fonts.Ui(10), Theme.Muted,
-                        new RectangleF(r.X - 4, 82, r.Width + 8, 16), StringAlignment.Center, StringAlignment.Center, false);
+                Gfx.StrokeRound(g, on ? Theme.Focus : Color.FromArgb(48, 0, 0, 0), r, 8, on ? 2f : 1f);
+                Gfx.Text(g, ((i + 1) * 10).ToString(), Fonts.Ui(10), on ? Theme.Fg : Theme.Muted,
+                    new RectangleF(r.X - 4, 90, r.Width + 8, 14), StringAlignment.Center, StringAlignment.Center, false);
             }
             DrawRipples(g, Cell(rippleCell, w), 8, Util.InkOn(At(rippleCell)));
+            if (hot >= 0)
+                Gfx.Text(g, Util.Hex(At(hot)), Fonts.Mono(12, true), Theme.Fg, new RectangleF(0, 107, w, 16),
+                    StringAlignment.Center, StringAlignment.Center, false);
+            else
+                Gfx.Text(g, Loc.T("ramp_hint"), Fonts.Ui(11), Theme.Muted, new RectangleF(0, 107, w, 16),
+                    StringAlignment.Center, StringAlignment.Center, false);
+            Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 14);
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
