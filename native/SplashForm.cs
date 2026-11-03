@@ -11,7 +11,7 @@ namespace PipetWarna
     // Opening 3 detik: logo + nama aplikasi + kredit.
     class SplashForm : Form
     {
-        const int TotalMs = 3000, FadeIn = 280, FadeOut = 320;
+        const int TotalMs = 2500, FadeIn = 280, FadeOut = 320;
         readonly Stopwatch clock = new Stopwatch();
         readonly Timer timer = new Timer { Interval = 15 };
         Image logo;
@@ -88,7 +88,7 @@ namespace PipetWarna
             Gfx.Text(g, "Created by Egi Yudistia Amanda", Fonts.Semi(12), Color.FromArgb(200, 215, 235),
                 new RectangleF(0, 270, w, 22), StringAlignment.Center, StringAlignment.Center, false);
 
-            // bilah progres 3 detik
+            // bilah progres 2,5 detik
             double p = Math.Min(1, clock.ElapsedMilliseconds / (double)TotalMs);
             var track = new RectangleF(60, 246, w - 120, 4);
             Gfx.FillRound(g, Color.FromArgb(40, 255, 255, 255), track, 2);

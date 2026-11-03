@@ -278,26 +278,47 @@ namespace PipetWarna
 
     class HeaderView : UiControl
     {
+        const float R = 34f;
         Color cur = Color.Gray;
-        bool pinned, down;
-        int hot; // 0 none, 1 pin, 2 pill, 3 hex
-        float pillT, pinT, pressT;
+        bool pinned, down, inside;
+        int hot; // 0 none, 1 pin, 2 tombol bulat, 3 hex
+        float prox, pinT, pressT;
+        PointF mp;
+        long burstT0 = -100000;
         public event Action PickClicked, PinClicked, HexClicked;
 
-        public override float LogicalHeight { get { return 176; } }
+        public override float LogicalHeight { get { return 150; } }
         public Color Cur { get { return cur; } set { cur = value; Invalidate(); } }
         public bool Pinned { get { return pinned; } set { pinned = value; Invalidate(); } }
 
         RectangleF PinRect() { return new RectangleF(Width / S - 46, 8, 32, 32); }
-        RectangleF PillRect() { return new RectangleF(16, 128, Width / S - 32, 40); }
-        RectangleF HexRect() { return new RectangleF(16, 40, Width / S - 32, 58); }
+        RectangleF HexRect() { return new RectangleF(16, 40, Width / S - 112, 58); }
+        PointF Center() { return new PointF(Width / S - 52, 80); }
+
+        bool OnCircle(PointF p)
+        {
+            PointF c = Center();
+            float dx = p.X - c.X, dy = p.Y - c.Y;
+            return dx * dx + dy * dy <= R * R;
+        }
+
+        float Proximity()
+        {
+            if (!inside) return 0f;
+            PointF c = Center();
+            float d = (float)Math.Sqrt((mp.X - c.X) * (mp.X - c.X) + (mp.Y - c.Y) * (mp.Y - c.Y));
+            float t = 1f - (d - R) / 110f;
+            t = Math.Max(0f, Math.Min(1f, t));
+            return t * t * (3f - 2f * t);
+        }
 
         protected override bool Step()
         {
             bool m = false;
-            m |= Approach(ref pillT, hot == 2 ? 1f : 0f);
+            m |= Approach(ref prox, Proximity(), 0.22f);
             m |= Approach(ref pinT, hot == 1 ? 1f : 0f);
-            m |= Approach(ref pressT, down && hot == 2 ? 1f : 0f, 0.35f);
+            m |= Approach(ref pressT, down && hot == 2 ? 1f : 0f, 0.4f);
+            if (clk.ElapsedMilliseconds - burstT0 < 650) m = true;
             return m;
         }
 
@@ -309,7 +330,7 @@ namespace PipetWarna
             using (var lg = new LinearGradientBrush(new RectangleF(0, 0, w, h),
                 Color.FromArgb(46, 255, 255, 255), Color.FromArgb(56, 0, 0, 0), 90f))
                 g.FillRectangle(lg, 0, 0, w, h);
-            Icons.Pipette(g, w - 34, 150, 3.4f, Color.FromArgb(26, ink), Color.FromArgb(0, ink), 0.01f);
+            Icons.Pipette(g, w - 30, 140, 3.2f, Color.FromArgb(22, ink), Color.FromArgb(0, ink), 0.01f);
 
             Icons.Pipette(g, 20, 32, 0.5f, ink, cur, 1f);
             Gfx.Text(g, "Pipet Warna", Fonts.Semi(13), soft, new RectangleF(34, 12, 160, 22));
@@ -323,34 +344,63 @@ namespace PipetWarna
 
             Gfx.Text(g, Util.Hex(cur), Fonts.Bold(46), ink, HexRect());
             Gfx.Text(g, "RGB " + cur.R + ", " + cur.G + ", " + cur.B, Fonts.Mono(14), soft,
-                new RectangleF(16, 100, w - 32, 20));
+                new RectangleF(16, 100, w - 130, 20));
 
-            RectangleF pill = PillRect();
+            // ---- tombol pipet bulat ----
+            PointF c = Center();
+            long now = clk.ElapsedMilliseconds;
+            float sc = 1f + 0.10f * prox - 0.13f * pressT;
+            float rr = R * sc;
+
+            // cincin denyut yang melebar saat kursor mendekat
+            if (prox > 0.02f)
+            {
+                float ph = (now % 1200) / 1200f;
+                float rad = rr + 4 + 22 * ph;
+                using (var pen = new Pen(Color.FromArgb((int)(120 * prox * (1f - ph)), ink), 2f))
+                    g.DrawEllipse(pen, c.X - rad, c.Y - rad, rad * 2, rad * 2);
+                using (var b = new SolidBrush(Color.FromArgb((int)(34 * prox), ink)))
+                    g.FillEllipse(b, c.X - rr - 9 * prox, c.Y - rr - 9 * prox, (rr + 9 * prox) * 2, (rr + 9 * prox) * 2);
+            }
+            // bayangan
+            using (var b = new SolidBrush(Color.FromArgb((int)(46 + 18 * prox - 20 * pressT), 0, 0, 0)))
+                g.FillEllipse(b, c.X - rr + 1, c.Y - rr + 5, rr * 2 - 2, rr * 2);
+            // badan tombol
+            var cr = new RectangleF(c.X - rr, c.Y - rr, rr * 2, rr * 2);
+            using (var gb = new LinearGradientBrush(cr, ink, Util.Mix(ink, cur, 0.16), 90f))
+                g.FillEllipse(gb, cr);
+            using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 1.2f))
+                g.DrawEllipse(pen, c.X - rr + 1, c.Y - rr + 1, rr * 2 - 2, rr * 2 - 2);
+            DrawRipples(g, cr, rr, cur);
+
+            // ikon pipet (miring saat hover, bergoyang saat klik)
+            float bt = (now - burstT0) / 650f;
+            float wob = bt >= 0 && bt < 1 ? (float)(Math.Sin(bt * 18) * 14 * (1 - bt)) : 0f;
             GraphicsState st = g.Save();
-            float sc = 1f + 0.012f * pillT - 0.04f * pressT;
-            float cx = pill.X + pill.Width / 2f, cy = pill.Y + pill.Height / 2f;
-            g.TranslateTransform(cx, cy);
+            g.TranslateTransform(c.X, c.Y);
+            g.RotateTransform(-12f * prox + wob);
             g.ScaleTransform(sc, sc);
-            g.TranslateTransform(-cx, -cy);
-            Gfx.FillRound(g, Color.FromArgb((int)(34 + 30 * pillT - 20 * pressT), 0, 0, 0),
-                new RectangleF(pill.X + 3, pill.Y + 4, pill.Width - 6, pill.Height), 20);
-            using (var p = Util.Round(pill, 20))
-            using (var b = new SolidBrush(Color.FromArgb((int)(232 + 23 * pillT), ink)))
-                g.FillPath(b, p);
-            DrawRipples(g, pill, 20, cur);
-            Font f = Fonts.Semi(14);
-            float tw = Gfx.Width(g, "Pipet layar", f);
-            float sx = pill.X + (pill.Width - (tw + 26)) / 2f;
-            Icons.Pipette(g, sx + 1, pill.Y + 29, 0.52f, cur, ink, 0.9f);
-            Gfx.Text(g, "Pipet layar", f, cur, new RectangleF(sx + 26, pill.Y, tw + 6, pill.Height),
-                StringAlignment.Near, StringAlignment.Center, false);
+            g.TranslateTransform(-c.X, -c.Y);
+            Icons.Pipette(g, c.X - 11, c.Y + 13, 0.95f, cur, ink, 0.8f);
             g.Restore(st);
+
+            // gelombang keluar saat diklik
+            if (bt >= 0 && bt < 1)
+            {
+                float e = 1f - (1f - bt) * (1f - bt);
+                float rad = rr + 4 + 34 * e;
+                using (var pen = new Pen(Color.FromArgb((int)(170 * (1 - bt)), ink), 3f * (1 - bt) + 0.8f))
+                    g.DrawEllipse(pen, c.X - rad, c.Y - rad, rad * 2, rad * 2);
+            }
+
+            Gfx.Text(g, "Pipet layar", Fonts.Semi(11), soft, new RectangleF(c.X - 50, 118, 100, 16),
+                StringAlignment.Center, StringAlignment.Center, false);
         }
 
         int Hit(PointF p)
         {
+            if (OnCircle(p)) return 2;
             if (PinRect().Contains(p)) return 1;
-            if (PillRect().Contains(p)) return 2;
             if (HexRect().Contains(p)) return 3;
             return 0;
         }
@@ -358,14 +408,18 @@ namespace PipetWarna
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            int h = Hit(Lp(e));
-            if (h != hot) { hot = h; SetHand(h != 0); Kick(); }
+            mp = Lp(e);
+            inside = true;
+            int h = Hit(mp);
+            if (h != hot) { hot = h; SetHand(h != 0); }
+            Kick();
         }
 
         protected override void HoverLeave()
         {
             hot = 0;
             down = false;
+            inside = false;
             Kick();
         }
 
@@ -374,7 +428,11 @@ namespace PipetWarna
             base.OnMouseDown(e);
             if (e.Button != MouseButtons.Left) return;
             down = true;
-            if (Hit(Lp(e)) == 2) StartRipple(Lp(e));
+            if (Hit(Lp(e)) == 2)
+            {
+                StartRipple(Lp(e));
+                burstT0 = clk.ElapsedMilliseconds;
+            }
             Kick();
         }
 
