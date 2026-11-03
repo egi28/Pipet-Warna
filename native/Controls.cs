@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
@@ -8,14 +9,29 @@ using System.Windows.Forms;
 namespace PipetWarna
 {
     // Dasar semua kontrol gambar-sendiri. Semua koordinat di dalam Draw adalah piksel "logis" (96 DPI).
+    class Ripple { public PointF C; public long T0; }
+
     abstract class UiControl : Control
     {
+        readonly List<Ripple> ripples = new List<Ripple>();
+        readonly Timer anim = new Timer { Interval = 15 };
+        protected readonly Stopwatch clk = Stopwatch.StartNew();
+
         protected UiControl()
         {
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
                      ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             SetStyle(ControlStyles.Selectable, false);
             TabStop = false;
+            anim.Tick += (s, e) =>
+            {
+                long now = clk.ElapsedMilliseconds;
+                ripples.RemoveAll(r => now - r.T0 > 600);
+                bool more = ripples.Count > 0;
+                if (Step()) more = true;
+                Invalidate();
+                if (!more) anim.Stop();
+            };
         }
 
         public virtual float LogicalHeight { get { return 40; } }
@@ -23,6 +39,54 @@ namespace PipetWarna
         protected float S
         {
             get { float s = DeviceDpi / 96f; return s <= 0 ? 1f : s; }
+        }
+
+        // Dipanggil tiap frame animasi; kembalikan true selama masih bergerak.
+        protected virtual bool Step() { return false; }
+
+        protected void Kick()
+        {
+            if (!anim.Enabled) anim.Start();
+        }
+
+        protected static bool Approach(ref float v, float target, float k = 0.2f)
+        {
+            float d = target - v;
+            if (Math.Abs(d) < 0.01f)
+            {
+                bool ch = v != target;
+                v = target;
+                return ch;
+            }
+            v += d * k;
+            return true;
+        }
+
+        protected void StartRipple(PointF p)
+        {
+            ripples.Add(new Ripple { C = p, T0 = clk.ElapsedMilliseconds });
+            Kick();
+        }
+
+        protected void DrawRipples(Graphics g, RectangleF area, float radius, Color col)
+        {
+            if (ripples.Count == 0) return;
+            long now = clk.ElapsedMilliseconds;
+            GraphicsState st = g.Save();
+            using (var path = Util.Round(area, radius))
+                g.SetClip(path, CombineMode.Intersect);
+            float maxR = (float)Math.Sqrt(area.Width * area.Width + area.Height * area.Height);
+            foreach (Ripple r in ripples)
+            {
+                float t = Math.Min(1f, (now - r.T0) / 550f);
+                float e = 1f - (1f - t) * (1f - t) * (1f - t);
+                int a = (int)(80 * (1f - t));
+                if (a <= 0) continue;
+                float rad = maxR * e;
+                using (var b = new SolidBrush(Color.FromArgb(a, col)))
+                    g.FillEllipse(b, r.C.X - rad, r.C.Y - rad, rad * 2, rad * 2);
+            }
+            g.Restore(st);
         }
 
         protected abstract void Draw(Graphics g, float w, float h);
@@ -59,6 +123,12 @@ namespace PipetWarna
         protected void SetHand(bool hand)
         {
             Cursor = hand ? Cursors.Hand : Cursors.Default;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) anim.Dispose();
+            base.Dispose(disposing);
         }
     }
 
@@ -119,61 +189,83 @@ namespace PipetWarna
     {
         public readonly string[] Names = { "Kode", "Tone", "Riwayat" };
         int index, badge, hot = -1;
+        float pos;
         Color accent = Color.Gray;
         public event Action<int> Changed;
 
-        public override float LogicalHeight { get { return 42; } }
-        public int Index { get { return index; } set { index = value; Invalidate(); } }
+        public override float LogicalHeight { get { return 58; } }
+        public int Index { get { return index; } set { index = value; Kick(); Invalidate(); } }
         public int Badge { get { return badge; } set { badge = value; Invalidate(); } }
         public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
 
+        protected override bool Step() { return Approach(ref pos, index, 0.22f); }
+
+        RectangleF Track(float w) { return new RectangleF(16, 9, w - 32, 40); }
+
         protected override void Draw(Graphics g, float w, float h)
         {
-            g.Clear(Theme.Panel);
-            Gfx.Fill(g, Theme.Line, new RectangleF(0, h - 1, w, 1));
-            float tw = w / Names.Length;
+            g.Clear(Theme.Bg);
+            RectangleF tr = Track(w);
+            Gfx.FillRound(g, Theme.Panel, tr, 20);
+            Gfx.StrokeRound(g, Theme.Line, new RectangleF(tr.X + .5f, tr.Y + .5f, tr.Width - 1, tr.Height - 1), 20);
+            float seg = (tr.Width - 8) / Names.Length;
+            var ind = new RectangleF(tr.X + 4 + pos * seg, tr.Y + 4, seg, tr.Height - 8);
+            using (var path = Util.Round(ind, 16))
+            {
+                using (var b = new SolidBrush(Color.FromArgb(Theme.Dark ? 60 : 46, accent))) g.FillPath(b, path);
+                using (var pen = new Pen(Color.FromArgb(150, accent), 1f)) g.DrawPath(pen, path);
+            }
+            DrawRipples(g, tr, 20, accent);
             Font f = Fonts.Semi(13);
             for (int i = 0; i < Names.Length; i++)
             {
                 bool sel = i == index;
                 Color col = sel || hot == i ? Theme.Fg : Theme.Muted;
-                float x = i * tw;
+                float x = tr.X + 4 + i * seg;
                 float textW = Gfx.Width(g, Names[i], f);
                 bool hasBadge = i == 2 && badge > 0;
                 string bt = badge > 99 ? "99+" : badge.ToString();
                 float bw = hasBadge ? (bt.Length > 2 ? 28 : 20) : 0;
-                float x0 = x + (tw - textW - (hasBadge ? bw + 6 : 0)) / 2f;
-                Gfx.Text(g, Names[i], f, col, new RectangleF(x0, 0, textW + 4, h - 2),
+                float x0 = x + (seg - textW - (hasBadge ? bw + 6 : 0)) / 2f;
+                Gfx.Text(g, Names[i], f, col, new RectangleF(x0, tr.Y, textW + 4, tr.Height),
                     StringAlignment.Near, StringAlignment.Center, false);
                 if (hasBadge)
                 {
-                    var br = new RectangleF(x0 + textW + 6, h / 2f - 9, bw, 17);
+                    var br = new RectangleF(x0 + textW + 6, tr.Y + tr.Height / 2f - 8.5f, bw, 17);
                     Gfx.FillRound(g, sel ? accent : Theme.Panel2, br, 8.5f);
                     Gfx.Text(g, bt, Fonts.Semi(10), sel ? Util.InkOn(accent) : Theme.Muted, br,
                         StringAlignment.Center, StringAlignment.Center, false);
                 }
-                if (sel)
-                    Gfx.FillRound(g, accent, new RectangleF(x + 14, h - 3, tw - 28, 3), 1.5f);
             }
         }
 
         int HitTab(PointF p)
         {
-            int i = (int)(p.X / (Width / S / Names.Length));
-            return i < 0 || i >= Names.Length ? -1 : i;
+            float w = Width / S;
+            RectangleF tr = Track(w);
+            if (!tr.Contains(p)) return -1;
+            float seg = (tr.Width - 8) / Names.Length;
+            int i = (int)((p.X - tr.X - 4) / seg);
+            return Math.Max(0, Math.Min(Names.Length - 1, i));
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
             int i = HitTab(Lp(e));
-            if (i != hot) { hot = i; SetHand(true); Invalidate(); }
+            if (i != hot) { hot = i; SetHand(i >= 0); Invalidate(); }
         }
 
         protected override void HoverLeave()
         {
             hot = -1;
             Invalidate();
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (HitTab(Lp(e)) >= 0) StartRipple(Lp(e));
         }
 
         protected override void OnMouseClick(MouseEventArgs e)
@@ -187,8 +279,9 @@ namespace PipetWarna
     class HeaderView : UiControl
     {
         Color cur = Color.Gray;
-        bool pinned;
+        bool pinned, down;
         int hot; // 0 none, 1 pin, 2 pill, 3 hex
+        float pillT, pinT, pressT;
         public event Action PickClicked, PinClicked, HexClicked;
 
         public override float LogicalHeight { get { return 176; } }
@@ -198,6 +291,15 @@ namespace PipetWarna
         RectangleF PinRect() { return new RectangleF(Width / S - 46, 8, 32, 32); }
         RectangleF PillRect() { return new RectangleF(16, 128, Width / S - 32, 40); }
         RectangleF HexRect() { return new RectangleF(16, 40, Width / S - 32, 58); }
+
+        protected override bool Step()
+        {
+            bool m = false;
+            m |= Approach(ref pillT, hot == 2 ? 1f : 0f);
+            m |= Approach(ref pinT, hot == 1 ? 1f : 0f);
+            m |= Approach(ref pressT, down && hot == 2 ? 1f : 0f, 0.35f);
+            return m;
+        }
 
         protected override void Draw(Graphics g, float w, float h)
         {
@@ -213,8 +315,9 @@ namespace PipetWarna
             Gfx.Text(g, "Pipet Warna", Fonts.Semi(13), soft, new RectangleF(34, 12, 160, 22));
 
             RectangleF pr = PinRect();
-            if (hot == 1 || pinned)
-                using (var b = new SolidBrush(Color.FromArgb(hot == 1 ? 50 : 32, ink)))
+            int pa = (int)(pinned ? 40 + 30 * pinT : 55 * pinT);
+            if (pa > 0)
+                using (var b = new SolidBrush(Color.FromArgb(pa, ink)))
                     g.FillEllipse(b, pr);
             Icons.Pin(g, Util.Inset(pr, 7), ink, pinned);
 
@@ -223,15 +326,25 @@ namespace PipetWarna
                 new RectangleF(16, 100, w - 32, 20));
 
             RectangleF pill = PillRect();
+            GraphicsState st = g.Save();
+            float sc = 1f + 0.012f * pillT - 0.04f * pressT;
+            float cx = pill.X + pill.Width / 2f, cy = pill.Y + pill.Height / 2f;
+            g.TranslateTransform(cx, cy);
+            g.ScaleTransform(sc, sc);
+            g.TranslateTransform(-cx, -cy);
+            Gfx.FillRound(g, Color.FromArgb((int)(34 + 30 * pillT - 20 * pressT), 0, 0, 0),
+                new RectangleF(pill.X + 3, pill.Y + 4, pill.Width - 6, pill.Height), 20);
             using (var p = Util.Round(pill, 20))
-            using (var b = new SolidBrush(Color.FromArgb(hot == 2 ? 255 : 235, ink)))
+            using (var b = new SolidBrush(Color.FromArgb((int)(232 + 23 * pillT), ink)))
                 g.FillPath(b, p);
+            DrawRipples(g, pill, 20, cur);
             Font f = Fonts.Semi(14);
             float tw = Gfx.Width(g, "Pipet layar", f);
             float sx = pill.X + (pill.Width - (tw + 26)) / 2f;
             Icons.Pipette(g, sx + 1, pill.Y + 29, 0.52f, cur, ink, 0.9f);
             Gfx.Text(g, "Pipet layar", f, cur, new RectangleF(sx + 26, pill.Y, tw + 6, pill.Height),
                 StringAlignment.Near, StringAlignment.Center, false);
+            g.Restore(st);
         }
 
         int Hit(PointF p)
@@ -246,13 +359,30 @@ namespace PipetWarna
         {
             base.OnMouseMove(e);
             int h = Hit(Lp(e));
-            if (h != hot) { hot = h; SetHand(h != 0); Invalidate(); }
+            if (h != hot) { hot = h; SetHand(h != 0); Kick(); }
         }
 
         protected override void HoverLeave()
         {
             hot = 0;
-            Invalidate();
+            down = false;
+            Kick();
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button != MouseButtons.Left) return;
+            down = true;
+            if (Hit(Lp(e)) == 2) StartRipple(Lp(e));
+            Kick();
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            down = false;
+            Kick();
         }
 
         protected override void OnMouseClick(MouseEventArgs e)
@@ -271,7 +401,7 @@ namespace PipetWarna
         const float RowH = 40;
         List<KeyValuePair<string, string>> rows = Util.Formats(Color.Gray);
         Color cur = Color.Gray, accent = Color.Gray;
-        int hot = -1, flash = -1;
+        int hot = -1, flash = -1, rippleRow;
         readonly Timer timer = new Timer { Interval = 900 };
         public event Action<string, string> Copied;
 
@@ -301,12 +431,28 @@ namespace PipetWarna
                 }
                 if (i > 0)
                     Gfx.Fill(g, Theme.Line, new RectangleF(16, y, w - 32, 1));
+                if (hot == i && flash != i)
+                {
+                    using (var pen = new Pen(Theme.Muted, 1.4f))
+                    {
+                        g.DrawPath(pen, Util.Round(new RectangleF(w - 31, y + 13, 9, 11), 2));
+                        g.DrawPath(pen, Util.Round(new RectangleF(w - 28, y + 16, 9, 11), 2));
+                    }
+                }
                 Gfx.Text(g, rows[i].Key, Fonts.Semi(12), Theme.Muted, new RectangleF(16, y, 90, RowH));
                 bool fl = flash == i;
                 Gfx.Text(g, fl ? "Disalin" : rows[i].Value, Fonts.Mono(13), fl ? accent : Theme.Fg,
                     new RectangleF(108, y, w - 124, RowH));
             }
+            DrawRipples(g, new RectangleF(4, rippleRow * RowH + 3, w - 8, RowH - 6), 8, accent);
             Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 12);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            int i = HitRow(Lp(e));
+            if (i >= 0) { rippleRow = i; StartRipple(Lp(e)); }
         }
 
         int HitRow(PointF p)
@@ -374,7 +520,7 @@ namespace PipetWarna
         readonly string subtitle;
         readonly Color target;
         Color cur = Color.Gray;
-        int hot = -1;
+        int hot = -1, rippleCell;
         public event Action<Color> ColorClicked;
 
         public RampView(string title, string subtitle, Color target)
@@ -414,6 +560,14 @@ namespace PipetWarna
                     Gfx.Text(g, ((i + 1) * 10).ToString(), Fonts.Ui(10), Theme.Muted,
                         new RectangleF(r.X - 4, 82, r.Width + 8, 16), StringAlignment.Center, StringAlignment.Center, false);
             }
+            DrawRipples(g, Cell(rippleCell, w), 8, Util.InkOn(At(rippleCell)));
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            int i = HitCell(Lp(e));
+            if (i >= 0) { rippleCell = i; StartRipple(Lp(e)); }
         }
 
         int HitCell(PointF p)
@@ -571,7 +725,7 @@ namespace PipetWarna
         const float CellH = 66, Gap = 8;
         List<string> items = new List<string>();
         string currentHex = "";
-        int hot = -1;
+        int hot = -1, rippleCell;
         bool hotDel;
         public event Action<Color> Selected;
         public event Action<string> Deleted;
@@ -632,11 +786,21 @@ namespace PipetWarna
                     Gfx.Text(g, "×", Fonts.Semi(14), ink, d, StringAlignment.Center, StringAlignment.Center, false);
                 }
             }
+            Color rc;
+            if (rippleCell < items.Count && Util.TryParseHex(items[rippleCell], out rc))
+                DrawRipples(g, Cell(rippleCell, w), 10, Util.InkOn(rc));
         }
 
         static RectangleF DelRect(RectangleF r)
         {
             return new RectangleF(r.Right - 24, r.Y + 5, 19, 19);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            int i = HitCell(Lp(e));
+            if (i >= 0) { rippleCell = i; StartRipple(Lp(e)); }
         }
 
         int HitCell(PointF p)
@@ -739,6 +903,8 @@ namespace PipetWarna
     class Toast : UiControl
     {
         string text = "";
+        int finalY;
+        long t0;
         readonly Timer timer = new Timer { Interval = 1600 };
 
         public Toast()
@@ -757,7 +923,10 @@ namespace PipetWarna
             int w = (int)Math.Ceiling((tw + 36) * sc);
             int h = (int)Math.Ceiling(34 * sc);
             Size = new Size(w, h);
-            Location = new Point((host.ClientSize.Width - w) / 2, host.ClientSize.Height - h - (int)(22 * sc));
+            finalY = host.ClientSize.Height - h - (int)(22 * sc);
+            Location = new Point((host.ClientSize.Width - w) / 2, finalY + (int)(16 * sc));
+            t0 = clk.ElapsedMilliseconds;
+            Kick();
             if (Region != null) Region.Dispose();
             using (var p = Util.Round(new RectangleF(0, 0, w, h), h / 2f))
                 Region = new Region(p);
@@ -766,6 +935,14 @@ namespace PipetWarna
             Invalidate();
             timer.Stop();
             timer.Start();
+        }
+
+        protected override bool Step()
+        {
+            float p = Math.Min(1f, (clk.ElapsedMilliseconds - t0) / 220f);
+            float e = 1f - (1f - p) * (1f - p) * (1f - p);
+            Top = finalY + (int)(16 * S * (1f - e));
+            return p < 1f;
         }
 
         protected override void Draw(Graphics g, float w, float h)
