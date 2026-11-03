@@ -275,7 +275,7 @@ namespace PipetWarna
         Color cur = Color.Gray;
         bool pinned, down, inside;
         int hot; // 0 none, 1 pin, 2 tombol bulat, 4 tema
-        float prox, pinT, themeT, pressT, tipPin, tipTheme, tipLang, langT;
+        float prox, pinT, themeT, pressT, tipPin, tipTheme, tipLang, langT, langPos;
         int tipHot;
         PointF mp;
         long burstT0 = -100000, themeT0 = -100000;
@@ -287,7 +287,7 @@ namespace PipetWarna
 
         RectangleF PinRect() { return new RectangleF(Width / S - 46, 8, 32, 32); }
         RectangleF ThemeRect() { return new RectangleF(Width / S - 82, 8, 32, 32); }
-        RectangleF LangRect() { return new RectangleF(Width / S - 118, 8, 32, 32); }
+        RectangleF LangRect() { return new RectangleF(Width / S - 146, 10, 58, 28); }
         PointF Center() { return new PointF(Width / S / 2f, 80); }
 
         bool OnCircle(PointF p)
@@ -295,6 +295,11 @@ namespace PipetWarna
             PointF c = Center();
             float dx = p.X - c.X, dy = p.Y - c.Y;
             return dx * dx + dy * dy <= R * R;
+        }
+
+        static bool Contains(RectangleF r, PointF p, float pad)
+        {
+            return new RectangleF(r.X - pad, r.Y - pad, r.Width + 2 * pad, r.Height + 2 * pad).Contains(p);
         }
 
         static float Dist(PointF p, RectangleF r)
@@ -319,6 +324,7 @@ namespace PipetWarna
             m |= Approach(ref pinT, hot == 1 ? 1f : 0f);
             m |= Approach(ref themeT, hot == 4 ? 1f : 0f);
             m |= Approach(ref pressT, down && hot == 2 ? 1f : 0f, 0.4f);
+            m |= Approach(ref langPos, Loc.En ? 1f : 0f, 0.3f);
             m |= Approach(ref langT, hot == 5 ? 1f : 0f);
             m |= Approach(ref tipLang, tipHot == 5 ? 1f : 0f, 0.25f);
             m |= Approach(ref tipPin, tipHot == 1 ? 1f : 0f, 0.25f);
@@ -387,17 +393,16 @@ namespace PipetWarna
             DrawThemeIcon(g, tr, ink, ang);
 
             RectangleF lr = LangRect();
-            int la = (int)(55 * langT);
-            if (la > 0)
-                using (var b = new SolidBrush(Color.FromArgb(la, ink))) g.FillEllipse(b, lr);
             {
-                float gx = lr.X + 16, gy = lr.Y + 16;
-                using (var gp = new Pen(ink, 1.5f))
-                {
-                    g.DrawEllipse(gp, gx - 8, gy - 8, 16, 16);
-                    g.DrawEllipse(gp, gx - 3.5f, gy - 8, 7, 16);
-                    g.DrawLine(gp, gx - 8, gy, gx + 8, gy);
-                }
+                Gfx.FillRound(g, Color.FromArgb((int)(34 + 30 * langT), ink), lr, 14);
+                Gfx.StrokeRound(g, Color.FromArgb(110, ink), new RectangleF(lr.X + .5f, lr.Y + .5f, lr.Width - 1, lr.Height - 1), 14, 1f);
+                float half = lr.Width / 2f;
+                var knob = new RectangleF(lr.X + 2 + langPos * (half - 2), lr.Y + 2, half, lr.Height - 4);
+                Gfx.FillRound(g, ink, knob, 12);
+                Gfx.Text(g, "ID", Fonts.Bold(11), langPos < 0.5f ? cur : ink,
+                    new RectangleF(lr.X + 1, lr.Y, half, lr.Height), StringAlignment.Center, StringAlignment.Center, false);
+                Gfx.Text(g, "EN", Fonts.Bold(11), langPos >= 0.5f ? cur : ink,
+                    new RectangleF(lr.X + half - 1, lr.Y, half, lr.Height), StringAlignment.Center, StringAlignment.Center, false);
             }
 
             RectangleF pr = PinRect();
@@ -491,7 +496,7 @@ namespace PipetWarna
             RectangleF pr0 = PinRect(), tr0 = ThemeRect();
             if (Dist(mp, pr0) < 26) th = 1;
             else if (Dist(mp, tr0) < 26) th = 4;
-            else if (Dist(mp, LangRect()) < 26) th = 5;
+            else if (Contains(LangRect(), mp, 8)) th = 5;
             tipHot = th;
             Kick();
         }
@@ -535,6 +540,7 @@ namespace PipetWarna
             else if (h == 5)
             {
                 if (LangClicked != null) LangClicked();
+                Kick();
             }
             else if (h == 4)
             {
@@ -877,13 +883,12 @@ namespace PipetWarna
 
     class SwatchGrid : UiControl
     {
-        const float CellH = 66, Gap = 8;
+        const float CellH = 66, BtnH = 28, BtnGap = 6, Gap = 10;
         List<string> items = new List<string>();
         string currentHex = "";
+        Color accent = Color.Gray;
         int hot = -1, rippleCell;
-        bool hotDel;
-        PointF mp;
-        float saveT;
+        bool hotDel, hotBtn, rippleBtn;
         public event Action<string> SaveRequested;
         public event Action<Color> Selected;
         public event Action<string> Deleted;
@@ -895,6 +900,7 @@ namespace PipetWarna
         }
 
         public string CurrentHex { get { return currentHex; } set { currentHex = value; Invalidate(); } }
+        public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
 
         public override float LogicalHeight
         {
@@ -902,15 +908,34 @@ namespace PipetWarna
             {
                 if (items.Count == 0) return 120;
                 int rows = (items.Count + 3) / 4;
-                return rows * (CellH + Gap) - Gap;
+                return rows * (CellH + BtnGap + BtnH + Gap) - Gap;
             }
         }
 
         RectangleF Cell(int i, float w)
         {
-            float cw = (w - Gap * 3) / 4f;
+            float cw = (w - Gap * 3 + 6) / 4f;
             int row = i / 4, col = i % 4;
-            return new RectangleF(col * (cw + Gap), row * (CellH + Gap), cw, CellH);
+            float gx = 6;
+            cw = (w - gx * 3) / 4f;
+            return new RectangleF(col * (cw + gx), row * (CellH + BtnGap + BtnH + Gap), cw, CellH);
+        }
+
+        RectangleF BtnRect(int i, float w)
+        {
+            RectangleF c = Cell(i, w);
+            return new RectangleF(c.X, c.Bottom + BtnGap, c.Width, BtnH);
+        }
+
+        RectangleF Full(int i, float w)
+        {
+            RectangleF c = Cell(i, w);
+            return new RectangleF(c.X, c.Y, c.Width, CellH + BtnGap + BtnH);
+        }
+
+        static RectangleF DelRect(RectangleF r)
+        {
+            return new RectangleF(r.Right - 24, r.Y + 5, 19, 19);
         }
 
         protected override void Draw(Graphics g, float w, float h)
@@ -925,6 +950,9 @@ namespace PipetWarna
                 Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 12);
                 return;
             }
+            Font bf = Fonts.Semi(12);
+            string saveText = Loc.T("save");
+            float stw = Gfx.Width(g, saveText, bf);
             for (int i = 0; i < items.Count; i++)
             {
                 Color c;
@@ -941,65 +969,51 @@ namespace PipetWarna
                     var d = DelRect(r);
                     using (var b = new SolidBrush(Color.FromArgb(hotDel ? 90 : 50, ink)))
                         g.FillEllipse(b, d);
-                    Gfx.Text(g, "×", Fonts.Semi(14), ink, d, StringAlignment.Center, StringAlignment.Center, false);
-                    if (saveT > 0.02f)
-                    {
-                        PointF sc = SaveCenter(r);
-                        float k = 0.7f + 0.3f * saveT;
-                        using (var cb = new SolidBrush(Color.FromArgb((int)(235 * saveT), ink)))
-                            g.FillEllipse(cb, sc.X - 13 * k, sc.Y - 13 * k, 26 * k, 26 * k);
-                        using (var pen = new Pen(Color.FromArgb((int)(255 * saveT), c), 2.2f))
-                        {
-                            pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
-                            float u = 0.62f * k;
-                            g.DrawLine(pen, sc.X, sc.Y - 7 * u, sc.X, sc.Y + 3 * u);
-                            g.DrawLines(pen, new[] { new PointF(sc.X - 4.5f * u, sc.Y - 1.5f * u), new PointF(sc.X, sc.Y + 3 * u), new PointF(sc.X + 4.5f * u, sc.Y - 1.5f * u) });
-                            g.DrawLines(pen, new[] { new PointF(sc.X - 7 * u, sc.Y + 3 * u), new PointF(sc.X - 7 * u, sc.Y + 8 * u), new PointF(sc.X + 7 * u, sc.Y + 8 * u), new PointF(sc.X + 7 * u, sc.Y + 3 * u) });
-                        }
-                    }
+                    Gfx.Text(g, "\u00D7", Fonts.Semi(14), ink, d, StringAlignment.Center, StringAlignment.Center, false);
                 }
+
+                // tombol Simpan di bawah kotak warna
+                RectangleF br = BtnRect(i, w);
+                bool bh = hot == i && hotBtn;
+                Gfx.FillRound(g, bh ? Color.FromArgb(Theme.Dark ? 70 : 46, accent) : Theme.Panel, br, 10);
+                Gfx.StrokeRound(g, bh ? accent : Theme.Line, new RectangleF(br.X + .5f, br.Y + .5f, br.Width - 1, br.Height - 1), 10, bh ? 1.5f : 1f);
+                float total = 14 + 6 + stw;
+                float ix = br.X + (br.Width - total) / 2f, cy = br.Y + br.Height / 2f;
+                using (var pen = new Pen(Theme.Fg, 1.7f))
+                {
+                    pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
+                    g.DrawLine(pen, ix + 7, cy - 5.5f, ix + 7, cy + 2);
+                    g.DrawLines(pen, new[] { new PointF(ix + 3.5f, cy - 1.5f), new PointF(ix + 7, cy + 2), new PointF(ix + 10.5f, cy - 1.5f) });
+                    g.DrawLines(pen, new[] { new PointF(ix + 1, cy + 2), new PointF(ix + 1, cy + 6), new PointF(ix + 13, cy + 6), new PointF(ix + 13, cy + 2) });
+                }
+                Gfx.Text(g, saveText, bf, Theme.Fg, new RectangleF(ix + 20, br.Y, stw + 6, br.Height),
+                    StringAlignment.Near, StringAlignment.Center, false);
             }
             Color rc;
             if (rippleCell < items.Count && Util.TryParseHex(items[rippleCell], out rc))
-                DrawRipples(g, Cell(rippleCell, w), 10, Util.InkOn(rc));
-        }
-
-        static PointF SaveCenter(RectangleF r)
-        {
-            return new PointF(r.X + r.Width / 2f, r.Y + r.Height / 2f - 4);
-        }
-
-        static float DistTo(PointF a, PointF b)
-        {
-            return (float)Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
-        }
-
-        protected override bool Step()
-        {
-            bool near = false;
-            if (hot >= 0 && hot < items.Count)
-                near = DistTo(mp, SaveCenter(Cell(hot, Width / S))) < 26;
-            return Approach(ref saveT, near ? 1f : 0f, 0.28f);
-        }
-
-        static RectangleF DelRect(RectangleF r)
-        {
-            return new RectangleF(r.Right - 24, r.Y + 5, 19, 19);
-        }
-
-        protected override void OnMouseDown(MouseEventArgs e)
-        {
-            base.OnMouseDown(e);
-            int i = HitCell(Lp(e));
-            if (i >= 0) { rippleCell = i; StartRipple(Lp(e)); }
+            {
+                if (rippleBtn) DrawRipples(g, BtnRect(rippleCell, w), 10, accent);
+                else DrawRipples(g, Cell(rippleCell, w), 10, Util.InkOn(rc));
+            }
         }
 
         int HitCell(PointF p)
         {
             float w = Width / S;
             for (int i = 0; i < items.Count; i++)
-                if (Cell(i, w).Contains(p)) return i;
+                if (Full(i, w).Contains(p)) return i;
             return -1;
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            PointF p = Lp(e);
+            int i = HitCell(p);
+            if (i < 0) return;
+            rippleCell = i;
+            rippleBtn = BtnRect(i, Width / S).Contains(p);
+            StartRipple(p);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -1008,17 +1022,20 @@ namespace PipetWarna
             PointF p = Lp(e);
             int i = HitCell(p);
             bool del = i >= 0 && DelRect(Cell(i, Width / S)).Contains(p);
-            mp = p;
-            if (i != hot) saveT = 0f;
-            if (i != hot || del != hotDel) { hot = i; hotDel = del; SetHand(i >= 0); Invalidate(); }
-            Kick();
+            bool btn = i >= 0 && BtnRect(i, Width / S).Contains(p);
+            if (i != hot || del != hotDel || btn != hotBtn)
+            {
+                hot = i; hotDel = del; hotBtn = btn;
+                SetHand(i >= 0);
+                Invalidate();
+            }
         }
 
         protected override void HoverLeave()
         {
             hot = -1;
             hotDel = false;
-            Kick();
+            hotBtn = false;
             Invalidate();
         }
 
@@ -1028,14 +1045,15 @@ namespace PipetWarna
             PointF p = Lp(e);
             int i = HitCell(p);
             if (i < 0) return;
-            if (DelRect(Cell(i, Width / S)).Contains(p))
-            {
-                if (Deleted != null) Deleted(items[i]);
-                return;
-            }
-            if (saveT > 0.3f && DistTo(p, SaveCenter(Cell(i, Width / S))) <= 14)
+            float w = Width / S;
+            if (BtnRect(i, w).Contains(p))
             {
                 if (SaveRequested != null) SaveRequested(items[i]);
+                return;
+            }
+            if (DelRect(Cell(i, w)).Contains(p))
+            {
+                if (Deleted != null) Deleted(items[i]);
                 return;
             }
             Color c;

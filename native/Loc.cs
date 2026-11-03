@@ -27,6 +27,7 @@ namespace PipetWarna
             { "clear_all", new[] { "Hapus semua", "Clear all" } },
             { "clear_confirm", new[] { "Hapus semua riwayat warna?", "Delete all color history?" } },
             { "cleared", new[] { "Riwayat dihapus", "History cleared" } },
+            { "save", new[] { "Simpan", "Save" } },
             { "empty_1", new[] { "Belum ada warna", "No colors yet" } },
             { "empty_2", new[] { "Warna yang kamu ambil tersimpan di sini", "Colors you pick are saved here" } },
             { "save_all", new[] { "Simpan semuanya", "Save all" } },

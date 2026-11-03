@@ -99,6 +99,7 @@ namespace PipetWarna
             tabs.Accent = acc;
             about.Accent = acc;
             actions.Save.Accent = acc;
+            grid.Accent = acc;
             hex.Accent = acc;
             hex.SetColor(cur);
             grid.CurrentHex = Util.Hex(cur);
