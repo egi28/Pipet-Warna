@@ -17,7 +17,6 @@ namespace PipetWarna
         readonly RampView tone = new RampView("Tone", "campur abu-abu", Color.FromArgb(128, 128, 128));
         readonly RampView shade = new RampView("Shade", "campur hitam", Color.Black);
         readonly SwatchGrid grid = new SwatchGrid();
-        readonly ActionButton saveBtn = new ActionButton("Simpan palet JPG  800\u00D7800");
         readonly AboutView about = new AboutView();
         readonly Toast toast = new Toast();
         readonly FooterView footer = new FooterView();
@@ -47,7 +46,6 @@ namespace PipetWarna
             pages[1].AddItem(tint);
             pages[1].AddItem(tone);
             pages[1].AddItem(shade);
-            pages[2].AddItem(saveBtn);
             pages[2].AddItem(grid);
             pages[3].AddItem(about);
 
@@ -72,7 +70,7 @@ namespace PipetWarna
                 Store.Save();
             };
             tabs.Changed += ShowPage;
-            saveBtn.Clicked += SaveHistoryJpg;
+            grid.SaveRequested += SaveColorJpg;
 
             ApplyTheme();
             RefreshHistory();
@@ -94,7 +92,6 @@ namespace PipetWarna
             shade.Cur = cur;
             tabs.Accent = acc;
             about.Accent = acc;
-            saveBtn.Accent = acc;
             hex.Accent = acc;
             hex.SetColor(cur);
             grid.CurrentHex = Util.Hex(cur);
@@ -109,22 +106,19 @@ namespace PipetWarna
             Store.Save();
         }
 
-        void SaveHistoryJpg()
+        void SaveColorJpg(string hexCode)
         {
-            if (Store.History.Count == 0)
-            {
-                toast.ShowText("Riwayat masih kosong", this);
-                return;
-            }
+            Color c;
+            if (!Util.TryParseHex(hexCode, out c)) return;
             using (var dlg = new SaveFileDialog())
             {
                 dlg.Filter = "Gambar JPG|*.jpg";
-                dlg.FileName = "Pipet-Warna-Palet.jpg";
+                dlg.FileName = "Warna-" + Util.Hex(c).Substring(1) + ".jpg";
                 dlg.DefaultExt = "jpg";
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
-                    using (Bitmap bmp = Exporter.Render(Store.History))
+                    using (Bitmap bmp = Exporter.RenderFlat(c))
                         Exporter.SaveJpg(bmp, dlg.FileName);
                     toast.ShowText("Tersimpan: JPG 800\u00D7800", this);
                 }

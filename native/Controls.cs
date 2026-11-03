@@ -852,6 +852,9 @@ namespace PipetWarna
         string currentHex = "";
         int hot = -1, rippleCell;
         bool hotDel;
+        PointF mp;
+        float saveT;
+        public event Action<string> SaveRequested;
         public event Action<Color> Selected;
         public event Action<string> Deleted;
 
@@ -909,11 +912,44 @@ namespace PipetWarna
                     using (var b = new SolidBrush(Color.FromArgb(hotDel ? 90 : 50, ink)))
                         g.FillEllipse(b, d);
                     Gfx.Text(g, "×", Fonts.Semi(14), ink, d, StringAlignment.Center, StringAlignment.Center, false);
+                    if (saveT > 0.02f)
+                    {
+                        PointF sc = SaveCenter(r);
+                        float k = 0.7f + 0.3f * saveT;
+                        using (var cb = new SolidBrush(Color.FromArgb((int)(235 * saveT), ink)))
+                            g.FillEllipse(cb, sc.X - 18 * k, sc.Y - 18 * k, 36 * k, 36 * k);
+                        using (var pen = new Pen(Color.FromArgb((int)(255 * saveT), c), 2.2f))
+                        {
+                            pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
+                            float u = k;
+                            g.DrawLine(pen, sc.X, sc.Y - 7 * u, sc.X, sc.Y + 3 * u);
+                            g.DrawLines(pen, new[] { new PointF(sc.X - 4.5f * u, sc.Y - 1.5f * u), new PointF(sc.X, sc.Y + 3 * u), new PointF(sc.X + 4.5f * u, sc.Y - 1.5f * u) });
+                            g.DrawLines(pen, new[] { new PointF(sc.X - 7 * u, sc.Y + 3 * u), new PointF(sc.X - 7 * u, sc.Y + 8 * u), new PointF(sc.X + 7 * u, sc.Y + 8 * u), new PointF(sc.X + 7 * u, sc.Y + 3 * u) });
+                        }
+                    }
                 }
             }
             Color rc;
             if (rippleCell < items.Count && Util.TryParseHex(items[rippleCell], out rc))
                 DrawRipples(g, Cell(rippleCell, w), 10, Util.InkOn(rc));
+        }
+
+        static PointF SaveCenter(RectangleF r)
+        {
+            return new PointF(r.X + r.Width / 2f, r.Y + r.Height / 2f - 4);
+        }
+
+        static float DistTo(PointF a, PointF b)
+        {
+            return (float)Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+        }
+
+        protected override bool Step()
+        {
+            bool near = false;
+            if (hot >= 0 && hot < items.Count)
+                near = DistTo(mp, SaveCenter(Cell(hot, Width / S))) < 34;
+            return Approach(ref saveT, near ? 1f : 0f, 0.28f);
         }
 
         static RectangleF DelRect(RectangleF r)
@@ -942,13 +978,17 @@ namespace PipetWarna
             PointF p = Lp(e);
             int i = HitCell(p);
             bool del = i >= 0 && DelRect(Cell(i, Width / S)).Contains(p);
+            mp = p;
+            if (i != hot) saveT = 0f;
             if (i != hot || del != hotDel) { hot = i; hotDel = del; SetHand(i >= 0); Invalidate(); }
+            Kick();
         }
 
         protected override void HoverLeave()
         {
             hot = -1;
             hotDel = false;
+            Kick();
             Invalidate();
         }
 
@@ -961,6 +1001,11 @@ namespace PipetWarna
             if (DelRect(Cell(i, Width / S)).Contains(p))
             {
                 if (Deleted != null) Deleted(items[i]);
+                return;
+            }
+            if (saveT > 0.3f && DistTo(p, SaveCenter(Cell(i, Width / S))) <= 18)
+            {
+                if (SaveRequested != null) SaveRequested(items[i]);
                 return;
             }
             Color c;
