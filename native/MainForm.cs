@@ -185,13 +185,33 @@ namespace PipetWarna
             }
         }
 
+        readonly Timer fadeTimer = new Timer { Interval = 15 };
+        readonly System.Diagnostics.Stopwatch fadeClock = new System.Diagnostics.Stopwatch();
+
         void ToggleTheme()
         {
-            Theme.Set(!Theme.Dark);
+            Theme.BeginFade(!Theme.Dark);
             Store.ThemePref = Theme.Dark ? "dark" : "light";
-            ApplyTheme();
+            if (IsHandleCreated) Native.DarkTitleBar(Handle, Theme.Dark);
+            foreach (Page p in pages)
+                if (p.IsHandleCreated) Native.ScrollbarTheme(p.Handle, Theme.Dark);
+            fadeClock.Restart();
+            fadeTimer.Tick -= FadeTick;
+            fadeTimer.Tick += FadeTick;
             SetColor(cur, false);
+            fadeTimer.Start();
+        }
+
+        void FadeTick(object sender, EventArgs e)
+        {
+            float t = Math.Min(1f, fadeClock.ElapsedMilliseconds / 360f);
+            float k = t * t * (3f - 2f * t);
+            Theme.Blend(k);
+            BackColor = Theme.Bg;
+            foreach (Page p in pages) p.BackColor = Theme.Bg;
+            hex.ApplyTheme();
             Invalidate(true);
+            if (t >= 1f) fadeTimer.Stop();
         }
 
         void ApplyTheme()

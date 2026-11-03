@@ -199,6 +199,26 @@ namespace PipetWarna
             }
         }
 
+        static Color[] fadeFrom = new Color[7], fadeTo = new Color[7];
+
+        static Color[] Palette() { return new[] { Bg, Panel, Panel2, Line, Fg, Muted, Focus }; }
+
+        // Mulai transisi halus ke tema lain; panggil Blend(0..1) tiap frame.
+        public static void BeginFade(bool dark)
+        {
+            fadeFrom = Palette();
+            Set(dark);
+            fadeTo = Palette();
+            Blend(0f);
+        }
+
+        public static void Blend(float t)
+        {
+            Color[] c = new Color[7];
+            for (int i = 0; i < 7; i++) c[i] = Util.Mix(fadeFrom[i], fadeTo[i], t);
+            Bg = c[0]; Panel = c[1]; Panel2 = c[2]; Line = c[3]; Fg = c[4]; Muted = c[5]; Focus = c[6];
+        }
+
         public static Color Accent(Color cur)
         {
             double l = Util.Lum(cur);

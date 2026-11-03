@@ -275,15 +275,15 @@ namespace PipetWarna
         Color cur = Color.Gray;
         bool pinned, down, inside;
         int hot; // 0 none, 1 pin, 2 tombol bulat, 4 tema
-        float prox, pinT, themeT, pressT, tipPin, tipTheme, tipLang, langT, langPos;
+        float prox, pinT, themeT, pressT, tipPin, tipTheme, tipLang, langT, langPos, pinFill;
         int tipHot;
         PointF mp;
-        long burstT0 = -100000, themeT0 = -100000;
+        long burstT0 = -100000, themeT0 = -100000, pinT0 = -100000;
         public event Action PickClicked, PinClicked, ThemeClicked, LangClicked;
 
         public override float LogicalHeight { get { return 156; } }
         public Color Cur { get { return cur; } set { cur = value; Invalidate(); } }
-        public bool Pinned { get { return pinned; } set { pinned = value; Invalidate(); } }
+        public bool Pinned { get { return pinned; } set { pinned = value; Kick(); Invalidate(); } }
 
         RectangleF PinRect() { return new RectangleF(Width / S - 46, 8, 32, 32); }
         RectangleF ThemeRect() { return new RectangleF(Width / S - 82, 8, 32, 32); }
@@ -324,13 +324,14 @@ namespace PipetWarna
             m |= Approach(ref pinT, hot == 1 ? 1f : 0f);
             m |= Approach(ref themeT, hot == 4 ? 1f : 0f);
             m |= Approach(ref pressT, down && hot == 2 ? 1f : 0f, 0.4f);
+            m |= Approach(ref pinFill, pinned ? 1f : 0f, 0.2f);
             m |= Approach(ref langPos, Loc.En ? 1f : 0f, 0.3f);
             m |= Approach(ref langT, hot == 5 ? 1f : 0f);
             m |= Approach(ref tipLang, tipHot == 5 ? 1f : 0f, 0.25f);
             m |= Approach(ref tipPin, tipHot == 1 ? 1f : 0f, 0.25f);
             m |= Approach(ref tipTheme, tipHot == 4 ? 1f : 0f, 0.25f);
             long now = clk.ElapsedMilliseconds;
-            if (now - burstT0 < 650 || now - themeT0 < 450 || prox > 0.02f) m = true;
+            if (now - burstT0 < 650 || now - themeT0 < 450 || now - pinT0 < 480 || prox > 0.02f) m = true;
             return m;
         }
 
@@ -408,10 +409,28 @@ namespace PipetWarna
             }
 
             RectangleF pr = PinRect();
-            int pa = (int)(pinned ? 40 + 30 * pinT : 55 * pinT);
+            float pcx = pr.X + pr.Width / 2f, pcy = pr.Y + pr.Height / 2f;
+            float tp = (now - pinT0) / 480f;
+            int pa = (int)(44 * pinFill + 42 * pinT);
             if (pa > 0)
                 using (var b = new SolidBrush(Color.FromArgb(pa, ink))) g.FillEllipse(b, pr);
-            Icons.Pin(g, Util.Inset(pr, 7), ink, pinned);
+            if (tp >= 0 && tp < 1)
+            {
+                float ee = 1f - (1f - tp) * (1f - tp) * (1f - tp);
+                float rr2 = 15f + 12f * ee;
+                using (var pen = new Pen(Color.FromArgb((int)(150 * (1 - tp)), ink), 2f * (1 - tp) + 0.6f))
+                    g.DrawEllipse(pen, pcx - rr2, pcy - rr2, rr2 * 2, rr2 * 2);
+            }
+            {
+                float bounce = tp >= 0 && tp < 1 ? 1f + 0.28f * (float)Math.Sin(tp * Math.PI) : 1f;
+                GraphicsState pst = g.Save();
+                g.TranslateTransform(pcx, pcy);
+                g.RotateTransform(42f * (1f - pinFill));
+                g.ScaleTransform(bounce, bounce);
+                g.TranslateTransform(-pcx, -pcy);
+                Icons.Pin(g, Util.Inset(pr, 7), ink, pinFill > 0.5f);
+                g.Restore(pst);
+            }
 
             // ---- tombol pipet bulat di tengah ----
             PointF c = Center();
@@ -537,7 +556,12 @@ namespace PipetWarna
             base.OnMouseClick(e);
             if (e.Button != MouseButtons.Left) return;
             int h = Hit(Lp(e));
-            if (h == 1 && PinClicked != null) PinClicked();
+            if (h == 1)
+            {
+                pinT0 = clk.ElapsedMilliseconds;
+                Kick();
+                if (PinClicked != null) PinClicked();
+            }
             else if (h == 2 && PickClicked != null) PickClicked();
             else if (h == 5)
             {
@@ -1065,7 +1089,7 @@ namespace PipetWarna
 
     class HexBox : UiControl
     {
-        static Color Field { get { return Theme.Dark ? Color.FromArgb(10, 11, 12) : Theme.Panel2; } }
+        static Color Field { get { return Theme.Dark ? Theme.Bg : Theme.Panel2; } }
         readonly TextBox tb = new TextBox();
         Color accent = Color.Gray;
         bool suppress;
