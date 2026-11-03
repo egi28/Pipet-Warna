@@ -46,7 +46,7 @@ namespace PipetWarna
 
         public static void Init()
         {
-            En = Store.LangPref == "en";
+            En = false; // selalu mulai Bahasa Indonesia; pengguna yang memilih sendiri
         }
 
         public static string T(string key)

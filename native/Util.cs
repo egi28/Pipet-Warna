@@ -466,7 +466,6 @@ namespace PipetWarna
                 Directory.CreateDirectory(Dir);
                 var lines = new List<string> { "current=" + Util.Hex(Current) };
                 if (ThemePref != null) lines.Add("theme=" + ThemePref);
-                if (LangPref != null) lines.Add("lang=" + LangPref);
                 lines.AddRange(History.Select(h => "h=" + h));
                 File.WriteAllLines(FilePath, lines);
             }

@@ -155,8 +155,6 @@ namespace PipetWarna
         void ToggleLang()
         {
             Loc.En = !Loc.En;
-            Store.LangPref = Loc.En ? "en" : "id";
-            Store.Save();
             Invalidate(true);
         }
 
@@ -187,31 +185,77 @@ namespace PipetWarna
 
         readonly Timer fadeTimer = new Timer { Interval = 15 };
         readonly System.Diagnostics.Stopwatch fadeClock = new System.Diagnostics.Stopwatch();
+        FadeOverlay overlay;
+
+        Bitmap CaptureClient()
+        {
+            var bmp = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppArgb);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Theme.Bg);
+                var list = new System.Collections.Generic.List<Control> { header, tabs };
+                foreach (Page p in pages) if (p.Visible) list.Add(p);
+                if (toast.Visible) list.Add(toast);
+                foreach (Control c in list)
+                {
+                    if (c.Width <= 0 || c.Height <= 0) continue;
+                    using (var tmp = new Bitmap(c.Width, c.Height, PixelFormat.Format32bppArgb))
+                    {
+                        c.DrawToBitmap(tmp, new Rectangle(0, 0, c.Width, c.Height));
+                        g.DrawImageUnscaled(tmp, c.Left, c.Top);
+                    }
+                }
+            }
+            return bmp;
+        }
+
+        void EndFade()
+        {
+            fadeTimer.Stop();
+            if (overlay != null)
+            {
+                Controls.Remove(overlay);
+                overlay.Dispose();
+                overlay = null;
+            }
+        }
 
         void ToggleTheme()
         {
-            Theme.BeginFade(!Theme.Dark);
+            EndFade();
+            Bitmap oldImg = null, newImg = null;
+            try { oldImg = CaptureClient(); } catch (Exception) { }
+
+            Theme.Set(!Theme.Dark);
             Store.ThemePref = Theme.Dark ? "dark" : "light";
-            if (IsHandleCreated) Native.DarkTitleBar(Handle, Theme.Dark);
-            foreach (Page p in pages)
-                if (p.IsHandleCreated) Native.ScrollbarTheme(p.Handle, Theme.Dark);
+            ApplyTheme();
+            SetColor(cur, false);
+
+            try { if (oldImg != null) newImg = CaptureClient(); } catch (Exception) { }
+            if (oldImg == null || newImg == null)
+            {
+                if (oldImg != null) oldImg.Dispose();
+                if (newImg != null) newImg.Dispose();
+                Invalidate(true);
+                return;
+            }
+
+            overlay = new FadeOverlay(oldImg, newImg);
+            overlay.SetBounds(0, 0, ClientSize.Width, ClientSize.Height);
+            Controls.Add(overlay);
+            overlay.BringToFront();
             fadeClock.Restart();
             fadeTimer.Tick -= FadeTick;
             fadeTimer.Tick += FadeTick;
-            SetColor(cur, false);
             fadeTimer.Start();
         }
 
         void FadeTick(object sender, EventArgs e)
         {
-            float t = Math.Min(1f, fadeClock.ElapsedMilliseconds / 360f);
+            float t = Math.Min(1f, fadeClock.ElapsedMilliseconds / 340f);
             float k = t * t * (3f - 2f * t);
-            Theme.Blend(k);
-            BackColor = Theme.Bg;
-            foreach (Page p in pages) p.BackColor = Theme.Bg;
-            hex.ApplyTheme();
-            Invalidate(true);
-            if (t >= 1f) fadeTimer.Stop();
+            if (overlay != null) overlay.Alpha = 1f - k;
+            if (t >= 1f) EndFade();
         }
 
         void ApplyTheme()

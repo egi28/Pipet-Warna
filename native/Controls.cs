@@ -1411,6 +1411,54 @@ namespace PipetWarna
         }
     }
 
+    // Lapisan pudar: menampilkan tangkapan lama di atas tangkapan baru lalu memudarkannya (hanya 2 gambar per frame, jadi halus).
+    class FadeOverlay : Control
+    {
+        readonly Bitmap oldImg, newImg;
+        float alpha = 1f; // opasitas gambar lama
+
+        public FadeOverlay(Bitmap oldImg, Bitmap newImg)
+        {
+            this.oldImg = oldImg;
+            this.newImg = newImg;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
+                     ControlStyles.UserPaint | ControlStyles.Opaque, true);
+            SetStyle(ControlStyles.Selectable, false);
+        }
+
+        public float Alpha { get { return alpha; } set { alpha = value; Invalidate(); } }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.CompositingQuality = CompositingQuality.HighSpeed;
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            var dest = new Rectangle(0, 0, Width, Height);
+            g.DrawImage(newImg, dest, 0, 0, newImg.Width, newImg.Height, GraphicsUnit.Pixel);
+            if (alpha <= 0.002f) return;
+            var cm = new System.Drawing.Imaging.ColorMatrix(new float[][]
+            {
+                new float[] { 1, 0, 0, 0, 0 },
+                new float[] { 0, 1, 0, 0, 0 },
+                new float[] { 0, 0, 1, 0, 0 },
+                new float[] { 0, 0, 0, alpha, 0 },
+                new float[] { 0, 0, 0, 0, 1 }
+            });
+            using (var ia = new System.Drawing.Imaging.ImageAttributes())
+            {
+                ia.SetColorMatrix(cm);
+                g.DrawImage(oldImg, dest, 0, 0, oldImg.Width, oldImg.Height, GraphicsUnit.Pixel, ia);
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) { oldImg.Dispose(); newImg.Dispose(); }
+            base.Dispose(disposing);
+        }
+    }
+
     class FooterView : UiControl
     {
         public override float LogicalHeight { get { return 28; } }
