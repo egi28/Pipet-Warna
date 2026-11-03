@@ -735,8 +735,10 @@ namespace PipetWarna
                 Color c = At(i);
                 bool on = hot == i;
                 if (on) r = new RectangleF(r.X, r.Y - 3, r.Width, r.Height + 3);
+                if (on)
+                    Gfx.FillRound(g, Color.FromArgb(70, 0, 0, 0), new RectangleF(r.X + 1, r.Y + 3, r.Width - 2, r.Height), 8);
                 Gfx.FillRound(g, c, r, 8);
-                Gfx.StrokeRound(g, on ? Color.FromArgb(150, Util.InkOn(c)) : Color.FromArgb(48, 0, 0, 0), r, 8, on ? 1.5f : 1f);
+                Gfx.StrokeRound(g, Color.FromArgb(48, 0, 0, 0), r, 8, 1f);
                 Gfx.Text(g, ((i + 1) * 10).ToString(), Fonts.Ui(10), on ? Theme.Fg : Theme.Muted,
                     new RectangleF(r.X - 4, 77, r.Width + 8, 14), StringAlignment.Center, StringAlignment.Center, false);
             }
@@ -988,9 +990,7 @@ namespace PipetWarna
                 bool isCur = string.Equals(items[i], currentHex, StringComparison.OrdinalIgnoreCase);
                 Color ink = Util.InkOn(c);
                 Gfx.StrokeRound(g, Theme.Line, r, 10, 1f);
-                if (isCur)
-                    Gfx.StrokeRound(g, Color.FromArgb(150, ink), Util.Inset(r, 3.5f), 7, 1.5f);
-                Gfx.Text(g, items[i], Fonts.Mono(10), ink,
+                Gfx.Text(g, items[i], Fonts.Mono(10, isCur), ink,
                     new RectangleF(r.X + 8, r.Bottom - 22, r.Width - 12, 18));
                 if (hot == i)
                 {
@@ -1456,6 +1456,32 @@ namespace PipetWarna
         {
             if (disposing) { oldImg.Dispose(); newImg.Dispose(); }
             base.Dispose(disposing);
+        }
+    }
+
+    // Tirai layar-transparan (jendela berlapis) untuk pergantian tema; opasitasnya digambar oleh DWM sehingga mulus.
+    class ThemeCurtain : Form
+    {
+        public ThemeCurtain(Color c)
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            AutoScaleMode = AutoScaleMode.None;
+            BackColor = c;
+            Opacity = 0;
+        }
+
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= 0x08000000 | 0x80 | 0x20; // NOACTIVATE | TOOLWINDOW | TRANSPARENT (klik tembus)
+                return cp;
+            }
         }
     }
 

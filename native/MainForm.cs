@@ -183,67 +183,54 @@ namespace PipetWarna
             }
         }
 
-        readonly Timer fadeTimer = new Timer { Interval = 15 };
+        readonly Timer fadeTimer = new Timer { Interval = 10 };
         readonly System.Diagnostics.Stopwatch fadeClock = new System.Diagnostics.Stopwatch();
-        FadeOverlay overlay;
+        ThemeCurtain curtain;
+        bool curtainToDark, curtainSwapped;
+        const int InMs = 150, OutMs = 190;
 
-        Bitmap CaptureClient()
-        {
-            var bmp = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppArgb);
-            using (Graphics g = Graphics.FromImage(bmp))
-            {
-                g.Clear(Theme.Bg);
-                var list = new System.Collections.Generic.List<Control> { header, tabs };
-                foreach (Page p in pages) if (p.Visible) list.Add(p);
-                if (toast.Visible) list.Add(toast);
-                foreach (Control c in list)
-                {
-                    if (c.Width <= 0 || c.Height <= 0) continue;
-                    using (var tmp = new Bitmap(c.Width, c.Height, PixelFormat.Format32bppArgb))
-                    {
-                        c.DrawToBitmap(tmp, new Rectangle(0, 0, c.Width, c.Height));
-                        g.DrawImageUnscaled(tmp, c.Left, c.Top);
-                    }
-                }
-            }
-            return bmp;
-        }
-
-        void EndFade()
+        void EndCurtain()
         {
             fadeTimer.Stop();
-            if (overlay != null)
+            if (curtain != null)
             {
-                Controls.Remove(overlay);
-                overlay.Dispose();
-                overlay = null;
+                curtain.Close();
+                curtain.Dispose();
+                curtain = null;
             }
+        }
+
+        void SwapTheme()
+        {
+            Theme.Set(curtainToDark);
+            Store.ThemePref = Theme.Dark ? "dark" : "light";
+            ApplyTheme();
+            SetColor(cur, false);
+            Invalidate(true);
+            Update();
         }
 
         void ToggleTheme()
         {
-            EndFade();
-            Bitmap oldImg = null, newImg = null;
-            try { oldImg = CaptureClient(); } catch (Exception) { }
-
-            Theme.Set(!Theme.Dark);
-            Store.ThemePref = Theme.Dark ? "dark" : "light";
-            ApplyTheme();
-            SetColor(cur, false);
-
-            try { if (oldImg != null) newImg = CaptureClient(); } catch (Exception) { }
-            if (oldImg == null || newImg == null)
+            if (curtain != null)
             {
-                if (oldImg != null) oldImg.Dispose();
-                if (newImg != null) newImg.Dispose();
-                Invalidate(true);
+                // klik beruntun: selesaikan pergantian sebelumnya lalu ganti lagi
+                if (!curtainSwapped) SwapTheme();
+                EndCurtain();
+            }
+            curtainToDark = !Theme.Dark;
+            curtainSwapped = false;
+            try
+            {
+                curtain = new ThemeCurtain(curtainToDark ? Color.FromArgb(14, 16, 18) : Color.FromArgb(241, 243, 245));
+                curtain.Bounds = RectangleToScreen(ClientRectangle);
+                curtain.Show(this);
+            }
+            catch (Exception)
+            {
+                SwapTheme();
                 return;
             }
-
-            overlay = new FadeOverlay(oldImg, newImg);
-            overlay.SetBounds(0, 0, ClientSize.Width, ClientSize.Height);
-            Controls.Add(overlay);
-            overlay.BringToFront();
             fadeClock.Restart();
             fadeTimer.Tick -= FadeTick;
             fadeTimer.Tick += FadeTick;
@@ -252,10 +239,34 @@ namespace PipetWarna
 
         void FadeTick(object sender, EventArgs e)
         {
-            float t = Math.Min(1f, fadeClock.ElapsedMilliseconds / 340f);
-            float k = t * t * (3f - 2f * t);
-            if (overlay != null) overlay.Alpha = 1f - k;
-            if (t >= 1f) EndFade();
+            long t = fadeClock.ElapsedMilliseconds;
+            if (curtain == null) { fadeTimer.Stop(); return; }
+            double o;
+            if (t < InMs)
+            {
+                double x = t / (double)InMs;
+                o = x * x * (3 - 2 * x);
+            }
+            else
+            {
+                if (!curtainSwapped)
+                {
+                    curtain.Opacity = 1;
+                    SwapTheme();
+                    curtainSwapped = true;
+                    fadeClock.Restart();
+                    return;
+                }
+                double x = Math.Min(1.0, (t - InMs) / (double)OutMs);
+                o = 1 - x * x * (3 - 2 * x);
+            }
+            if (curtainSwapped)
+            {
+                double x = Math.Min(1.0, t / (double)OutMs);
+                o = 1 - x * x * (3 - 2 * x);
+                if (t >= OutMs) { EndCurtain(); return; }
+            }
+            curtain.Opacity = Math.Max(0, Math.Min(1, o));
         }
 
         void ApplyTheme()
