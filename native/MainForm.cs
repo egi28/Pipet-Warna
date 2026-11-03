@@ -211,6 +211,7 @@ namespace PipetWarna
         {
             grid.Items = new System.Collections.Generic.List<string>(Store.History);
             tabs.Badge = Store.History.Count;
+            actions.Save.Danger = Store.History.Count == 0;
             pages[2].Relayout();
         }
 
