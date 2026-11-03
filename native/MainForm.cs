@@ -187,7 +187,9 @@ namespace PipetWarna
         readonly System.Diagnostics.Stopwatch fadeClock = new System.Diagnostics.Stopwatch();
         ThemeCurtain curtain;
         bool curtainToDark, curtainSwapped;
-        const int InMs = 150, OutMs = 190;
+        float curtainMaxR;
+        PointF curtainC;
+        const int InMs = 300, OutMs = 180;
 
         void EndCurtain()
         {
@@ -210,11 +212,22 @@ namespace PipetWarna
             Update();
         }
 
+        void SetCurtainRadius(float r)
+        {
+            using (var gp = new System.Drawing.Drawing2D.GraphicsPath())
+            {
+                gp.AddEllipse(curtainC.X - r, curtainC.Y - r, r * 2, r * 2);
+                Region old = curtain.Region;
+                curtain.Region = new Region(gp);
+                if (old != null) old.Dispose();
+            }
+        }
+
+        // Animasi tema: lingkaran warna tema baru melebar dari tombol, lalu memudar.
         void ToggleTheme()
         {
             if (curtain != null)
             {
-                // klik beruntun: selesaikan pergantian sebelumnya lalu ganti lagi
                 if (!curtainSwapped) SwapTheme();
                 EndCurtain();
             }
@@ -222,12 +235,19 @@ namespace PipetWarna
             curtainSwapped = false;
             try
             {
+                Point tc = header.ThemeCenterPx();
+                curtainC = new PointF(header.Left + tc.X, header.Top + tc.Y);
+                int w = ClientSize.Width, h = ClientSize.Height;
+                float dx = Math.Max(curtainC.X, w - curtainC.X), dy = Math.Max(curtainC.Y, h - curtainC.Y);
+                curtainMaxR = (float)Math.Sqrt(dx * dx + dy * dy) + 4;
                 curtain = new ThemeCurtain(curtainToDark ? Color.FromArgb(14, 16, 18) : Color.FromArgb(241, 243, 245));
                 curtain.Bounds = RectangleToScreen(ClientRectangle);
+                SetCurtainRadius(2);
                 curtain.Show(this);
             }
             catch (Exception)
             {
+                EndCurtain();
                 SwapTheme();
                 return;
             }
@@ -241,32 +261,22 @@ namespace PipetWarna
         {
             long t = fadeClock.ElapsedMilliseconds;
             if (curtain == null) { fadeTimer.Stop(); return; }
-            double o;
-            if (t < InMs)
+            if (!curtainSwapped)
             {
-                double x = t / (double)InMs;
-                o = x * x * (3 - 2 * x);
-            }
-            else
-            {
-                if (!curtainSwapped)
+                double x = Math.Min(1.0, t / (double)InMs);
+                double ease = 1 - Math.Pow(1 - x, 3);
+                SetCurtainRadius((float)(curtainMaxR * ease) + 2);
+                if (x >= 1)
                 {
-                    curtain.Opacity = 1;
                     SwapTheme();
                     curtainSwapped = true;
                     fadeClock.Restart();
-                    return;
                 }
-                double x = Math.Min(1.0, (t - InMs) / (double)OutMs);
-                o = 1 - x * x * (3 - 2 * x);
+                return;
             }
-            if (curtainSwapped)
-            {
-                double x = Math.Min(1.0, t / (double)OutMs);
-                o = 1 - x * x * (3 - 2 * x);
-                if (t >= OutMs) { EndCurtain(); return; }
-            }
-            curtain.Opacity = Math.Max(0, Math.Min(1, o));
+            double y = Math.Min(1.0, t / (double)OutMs);
+            curtain.Opacity = Math.Max(0, 0.995 * (1 - y * y * (3 - 2 * y)));
+            if (y >= 1) EndCurtain();
         }
 
         void ApplyTheme()

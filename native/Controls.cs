@@ -285,9 +285,16 @@ namespace PipetWarna
         public Color Cur { get { return cur; } set { cur = value; Invalidate(); } }
         public bool Pinned { get { return pinned; } set { pinned = value; Kick(); Invalidate(); } }
 
-        RectangleF PinRect() { return new RectangleF(Width / S - 46, 8, 32, 32); }
-        RectangleF ThemeRect() { return new RectangleF(Width / S - 82, 8, 32, 32); }
-        RectangleF LangRect() { return new RectangleF(Width / S - 150, 11, 62, 26); }
+        // pusat tombol tema dalam piksel kontrol (untuk animasi lingkaran melebar)
+        public Point ThemeCenterPx()
+        {
+            RectangleF r = ThemeRect();
+            return new Point((int)((r.X + r.Width / 2f) * S), (int)((r.Y + r.Height / 2f) * S));
+        }
+
+        RectangleF PinRect() { return new RectangleF(Width / S - 40, 10, 28, 28); }
+        RectangleF ThemeRect() { return new RectangleF(Width / S - 74, 10, 28, 28); }
+        RectangleF LangRect() { return new RectangleF(Width / S - 140, 12, 58, 24); }
         PointF Center() { return new PointF(Width / S / 2f, 80); }
 
         bool OnCircle(PointF p)
@@ -341,6 +348,7 @@ namespace PipetWarna
             GraphicsState st = g.Save();
             g.TranslateTransform(cx, cy);
             g.RotateTransform(angle);
+            g.ScaleTransform(0.86f, 0.86f);
             using (var br = new SolidBrush(ink))
             using (var pen = new Pen(ink, 1.8f))
             {
@@ -401,7 +409,7 @@ namespace PipetWarna
                 float pad = 3f, half = (lr.Width - pad * 2) / 2f;
                 var knob = new RectangleF(lr.X + pad + langPos * half, lr.Y + pad, half, lr.Height - pad * 2);
                 Gfx.FillRound(g, ink, knob, knob.Height / 2f);
-                Font lf = Fonts.Bold(11);
+                Font lf = Fonts.Bold(10);
                 Gfx.Text(g, "ID", lf, langPos < 0.5f ? cur : Color.FromArgb(215, ink),
                     new RectangleF(lr.X + pad, lr.Y, half, lr.Height), StringAlignment.Center, StringAlignment.Center, false);
                 Gfx.Text(g, "EN", lf, langPos >= 0.5f ? cur : Color.FromArgb(215, ink),
@@ -417,7 +425,7 @@ namespace PipetWarna
             if (tp >= 0 && tp < 1)
             {
                 float ee = 1f - (1f - tp) * (1f - tp) * (1f - tp);
-                float rr2 = 15f + 12f * ee;
+                float rr2 = 13f + 11f * ee;
                 using (var pen = new Pen(Color.FromArgb((int)(150 * (1 - tp)), ink), 2f * (1 - tp) + 0.6f))
                     g.DrawEllipse(pen, pcx - rr2, pcy - rr2, rr2 * 2, rr2 * 2);
             }
@@ -428,7 +436,7 @@ namespace PipetWarna
                 g.RotateTransform(42f * (1f - pinFill));
                 g.ScaleTransform(bounce, bounce);
                 g.TranslateTransform(-pcx, -pcy);
-                Icons.Pin(g, Util.Inset(pr, 7), ink, pinFill > 0.5f);
+                Icons.Pin(g, Util.Inset(pr, 6), ink, pinFill > 0.5f);
                 g.Restore(pst);
             }
 
@@ -1469,7 +1477,7 @@ namespace PipetWarna
             StartPosition = FormStartPosition.Manual;
             AutoScaleMode = AutoScaleMode.None;
             BackColor = c;
-            Opacity = 0;
+            Opacity = 0.995;
         }
 
         protected override bool ShowWithoutActivation { get { return true; } }
