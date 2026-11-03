@@ -17,7 +17,7 @@ namespace PipetWarna
         readonly RampView tone = new RampView("Tone", "tone_sub", Color.FromArgb(128, 128, 128));
         readonly RampView shade = new RampView("Shade", "shade_sub", Color.Black);
         readonly SwatchGrid grid = new SwatchGrid();
-        readonly ActionButton saveAll = new ActionButton("save_all");
+        readonly ButtonRow actions = new ButtonRow();
         readonly AboutView about = new AboutView();
         readonly Toast toast = new Toast();
         readonly FooterView footer = new FooterView();
@@ -48,7 +48,7 @@ namespace PipetWarna
             pages[1].AddItem(tint);
             pages[1].AddItem(tone);
             pages[1].AddItem(shade);
-            pages[2].AddItem(saveAll);
+            pages[2].AddItem(actions);
             pages[2].AddItem(grid);
             pages[3].AddItem(about);
 
@@ -61,7 +61,8 @@ namespace PipetWarna
             header.PinClicked += TogglePin;
             header.ThemeClicked += ToggleTheme;
             header.LangClicked += ToggleLang;
-            saveAll.Clicked += SaveAllZip;
+            actions.Save.Clicked += SaveAllZip;
+            actions.Clear.Clicked += ClearHistory;
             fmt.Copied += (k, v) => CopyToast(v);
             hex.Submitted += c => SetColor(c, true);
             tint.ColorClicked += c => CopyToast(Util.Hex(c));
@@ -97,7 +98,7 @@ namespace PipetWarna
             shade.Cur = cur;
             tabs.Accent = acc;
             about.Accent = acc;
-            saveAll.Accent = acc;
+            actions.Save.Accent = acc;
             hex.Accent = acc;
             hex.SetColor(cur);
             grid.CurrentHex = Util.Hex(cur);
@@ -133,6 +134,21 @@ namespace PipetWarna
                     toast.ShowText(Loc.T("save_fail"), this);
                 }
             }
+        }
+
+        void ClearHistory()
+        {
+            if (Store.History.Count == 0)
+            {
+                toast.ShowText(Loc.T("hist_empty"), this);
+                return;
+            }
+            if (MessageBox.Show(this, Loc.T("clear_confirm"), "Pipet Warna",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            Store.History.Clear();
+            RefreshHistory();
+            Store.Save();
+            toast.ShowText(Loc.T("cleared"), this);
         }
 
         void ToggleLang()

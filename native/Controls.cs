@@ -1166,6 +1166,8 @@ namespace PipetWarna
         Color accent = Color.Gray;
         bool hovered, down;
         float hov, press;
+        public bool Danger;
+        public int Icon; // 0 unduh, 1 sampah
         public event Action Clicked;
 
         public ActionButton(string text) { this.text = text; }
@@ -1182,31 +1184,55 @@ namespace PipetWarna
 
         protected override void Draw(Graphics g, float w, float h)
         {
-            Color ink = Util.InkOn(accent);
             float sc = 1f + 0.01f * hov - 0.03f * press;
             GraphicsState st = g.Save();
             g.TranslateTransform(w / 2f, h / 2f);
             g.ScaleTransform(sc, sc);
             g.TranslateTransform(-w / 2f, -h / 2f);
             var r = new RectangleF(0, 0, w, h - 4);
-            Gfx.FillRound(g, Color.FromArgb((int)(40 + 30 * hov), 0, 0, 0), new RectangleF(3, 4, w - 6, h - 4), 22);
-            using (var p = Util.Round(r, 22))
-            using (var gb = new LinearGradientBrush(r, Util.Mix(accent, Color.White, 0.08 + 0.10 * hov),
-                Util.Mix(accent, Color.Black, 0.12), 90f))
-                g.FillPath(gb, p);
-            DrawRipples(g, r, 22, ink);
+            Color ink;
+            if (Danger)
+            {
+                Color dc = Theme.Dark ? Color.FromArgb(255, 107, 107) : Color.FromArgb(217, 45, 32);
+                ink = dc;
+                Gfx.FillRound(g, Theme.Panel, r, 22);
+                if (hov > 0.01f) Gfx.FillRound(g, Color.FromArgb((int)(44 * hov), dc), r, 22);
+                Gfx.StrokeRound(g, Color.FromArgb((int)(150 + 90 * hov), dc),
+                    new RectangleF(0.75f, 0.75f, w - 1.5f, r.Height - 1.5f), 22, 1.5f);
+                DrawRipples(g, r, 22, dc);
+            }
+            else
+            {
+                ink = Util.InkOn(accent);
+                Gfx.FillRound(g, Color.FromArgb((int)(40 + 30 * hov), 0, 0, 0), new RectangleF(3, 4, w - 6, h - 4), 22);
+                using (var p = Util.Round(r, 22))
+                using (var gb = new LinearGradientBrush(r, Util.Mix(accent, Color.White, 0.08 + 0.10 * hov),
+                    Util.Mix(accent, Color.Black, 0.12), 90f))
+                    g.FillPath(gb, p);
+                DrawRipples(g, r, 22, ink);
+            }
 
             Font f = Fonts.Semi(14);
-            float tw = Gfx.Width(g, Loc.T(text), f);
+            string label = Loc.T(text);
+            float tw = Gfx.Width(g, label, f);
             float sx = (w - (tw + 30)) / 2f, cy = r.Height / 2f;
             using (var pen = new Pen(ink, 2f))
             {
                 pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
-                g.DrawLine(pen, sx + 8, cy - 8, sx + 8, cy + 3);
-                g.DrawLines(pen, new[] { new PointF(sx + 3.5f, cy - 1.5f), new PointF(sx + 8, cy + 3), new PointF(sx + 12.5f, cy - 1.5f) });
-                g.DrawLines(pen, new[] { new PointF(sx + 1, cy + 3), new PointF(sx + 1, cy + 8), new PointF(sx + 15, cy + 8), new PointF(sx + 15, cy + 3) });
+                if (Icon == 1)
+                {
+                    g.DrawLine(pen, sx + 1, cy - 5, sx + 15, cy - 5);
+                    g.DrawLines(pen, new[] { new PointF(sx + 5, cy - 5), new PointF(sx + 5, cy - 8), new PointF(sx + 11, cy - 8), new PointF(sx + 11, cy - 5) });
+                    g.DrawLines(pen, new[] { new PointF(sx + 3, cy - 2), new PointF(sx + 4, cy + 8), new PointF(sx + 12, cy + 8), new PointF(sx + 13, cy - 2) });
+                }
+                else
+                {
+                    g.DrawLine(pen, sx + 8, cy - 8, sx + 8, cy + 3);
+                    g.DrawLines(pen, new[] { new PointF(sx + 3.5f, cy - 1.5f), new PointF(sx + 8, cy + 3), new PointF(sx + 12.5f, cy - 1.5f) });
+                    g.DrawLines(pen, new[] { new PointF(sx + 1, cy + 3), new PointF(sx + 1, cy + 8), new PointF(sx + 15, cy + 8), new PointF(sx + 15, cy + 3) });
+                }
             }
-            Gfx.Text(g, Loc.T(text), f, ink, new RectangleF(sx + 28, 0, tw + 8, r.Height),
+            Gfx.Text(g, label, f, ink, new RectangleF(sx + 28, 0, tw + 8, r.Height),
                 StringAlignment.Near, StringAlignment.Center, false);
             g.Restore(st);
         }
@@ -1227,6 +1253,31 @@ namespace PipetWarna
             base.OnMouseClick(e);
             if (e.Button == MouseButtons.Left && Clicked != null) Clicked();
         }
+    }
+
+    class ButtonRow : UiControl
+    {
+        public readonly ActionButton Save = new ActionButton("save_all");
+        public readonly ActionButton Clear = new ActionButton("clear_all") { Danger = true, Icon = 1 };
+
+        public ButtonRow()
+        {
+            Controls.Add(Save);
+            Controls.Add(Clear);
+        }
+
+        public override float LogicalHeight { get { return 48; } }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            int gap = (int)Math.Round(8 * S);
+            int wc = (int)((Width - gap) * 0.38);
+            Save.SetBounds(0, 0, Width - gap - wc, Height);
+            Clear.SetBounds(Width - wc, 0, wc, Height);
+        }
+
+        protected override void Draw(Graphics g, float w, float h) { }
     }
 
     class AboutView : UiControl
