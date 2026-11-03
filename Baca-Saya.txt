@@ -5,7 +5,6 @@ CARA MEMAKAI
   mana pun lalu klik. Panah keyboard menggeser 1 piksel (Shift + panah = 10). Esc / klik kanan batal.
 - Tab Kode: HEX, RGB, RGB 0-1, HSL, CMYK. Klik satu baris untuk menyalin.
 - Tab Tone: deret tint, tone, dan shade dari warna terpilih.
-- Tab Gambar: pilih, seret, atau tempel (Ctrl+V) gambar, lalu klik warnanya.
 - Tab Riwayat: warna yang pernah diambil, tersimpan di komputer ini.
 - Ctrl+1 sampai Ctrl+3 berpindah tab. Tombol pin membuat jendela selalu di atas.
 

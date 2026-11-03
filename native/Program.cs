@@ -10,7 +10,15 @@ namespace PipetWarna
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
+
+            MainForm main = null;
+            using (var splash = new SplashForm())
+            {
+                splash.Ready += () => { main = new MainForm(); };
+                Application.Run(splash);
+            }
+            if (main == null) main = new MainForm();
+            Application.Run(main);
         }
     }
 }
