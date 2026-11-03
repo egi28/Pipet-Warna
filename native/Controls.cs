@@ -141,7 +141,7 @@ namespace PipetWarna
         {
             AutoScroll = true;
             BackColor = Theme.Bg;
-            HandleCreated += (s, e) => { if (Theme.Dark) Native.DarkScrollbars(Handle); };
+            HandleCreated += (s, e) => { Native.ScrollbarTheme(Handle, Theme.Dark); };
         }
 
         public void AddItem(UiControl c)
@@ -187,7 +187,7 @@ namespace PipetWarna
 
     class TabBar : UiControl
     {
-        public readonly string[] Names = { "Kode", "Tone", "Riwayat" };
+        public readonly string[] Names = { "Kode", "Tone", "Riwayat", "About" };
         int index, badge, hot = -1;
         float pos;
         Color accent = Color.Gray;
@@ -215,7 +215,6 @@ namespace PipetWarna
                 using (var b = new SolidBrush(Color.FromArgb(Theme.Dark ? 60 : 46, accent))) g.FillPath(b, path);
                 using (var pen = new Pen(Color.FromArgb(150, accent), 1f)) g.DrawPath(pen, path);
             }
-            DrawRipples(g, tr, 20, accent);
             Font f = Fonts.Semi(13);
             for (int i = 0; i < Names.Length; i++)
             {
@@ -262,12 +261,6 @@ namespace PipetWarna
             Invalidate();
         }
 
-        protected override void OnMouseDown(MouseEventArgs e)
-        {
-            base.OnMouseDown(e);
-            if (HitTab(Lp(e)) >= 0) StartRipple(Lp(e));
-        }
-
         protected override void OnMouseClick(MouseEventArgs e)
         {
             base.OnMouseClick(e);
@@ -278,22 +271,22 @@ namespace PipetWarna
 
     class HeaderView : UiControl
     {
-        const float R = 34f;
+        const float R = 42f;
         Color cur = Color.Gray;
         bool pinned, down, inside;
-        int hot; // 0 none, 1 pin, 2 tombol bulat, 3 hex
-        float prox, pinT, pressT;
+        int hot; // 0 none, 1 pin, 2 tombol bulat, 4 tema
+        float prox, pinT, themeT, pressT;
         PointF mp;
-        long burstT0 = -100000;
-        public event Action PickClicked, PinClicked, HexClicked;
+        long burstT0 = -100000, themeT0 = -100000;
+        public event Action PickClicked, PinClicked, ThemeClicked;
 
-        public override float LogicalHeight { get { return 150; } }
+        public override float LogicalHeight { get { return 156; } }
         public Color Cur { get { return cur; } set { cur = value; Invalidate(); } }
         public bool Pinned { get { return pinned; } set { pinned = value; Invalidate(); } }
 
         RectangleF PinRect() { return new RectangleF(Width / S - 46, 8, 32, 32); }
-        RectangleF HexRect() { return new RectangleF(16, 40, Width / S - 112, 58); }
-        PointF Center() { return new PointF(Width / S - 52, 80); }
+        RectangleF ThemeRect() { return new RectangleF(Width / S - 82, 8, 32, 32); }
+        PointF Center() { return new PointF(Width / S / 2f, 80); }
 
         bool OnCircle(PointF p)
         {
@@ -307,8 +300,7 @@ namespace PipetWarna
             if (!inside) return 0f;
             PointF c = Center();
             float d = (float)Math.Sqrt((mp.X - c.X) * (mp.X - c.X) + (mp.Y - c.Y) * (mp.Y - c.Y));
-            float t = 1f - (d - R) / 110f;
-            t = Math.Max(0f, Math.Min(1f, t));
+            float t = Math.Max(0f, Math.Min(1f, 1f - (d - R) / 120f));
             return t * t * (3f - 2f * t);
         }
 
@@ -317,55 +309,97 @@ namespace PipetWarna
             bool m = false;
             m |= Approach(ref prox, Proximity(), 0.22f);
             m |= Approach(ref pinT, hot == 1 ? 1f : 0f);
+            m |= Approach(ref themeT, hot == 4 ? 1f : 0f);
             m |= Approach(ref pressT, down && hot == 2 ? 1f : 0f, 0.4f);
-            if (clk.ElapsedMilliseconds - burstT0 < 650) m = true;
+            long now = clk.ElapsedMilliseconds;
+            if (now - burstT0 < 650 || now - themeT0 < 450 || prox > 0.02f) m = true;
             return m;
+        }
+
+        void DrawThemeIcon(Graphics g, RectangleF r, Color ink, float angle)
+        {
+            float cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f;
+            GraphicsState st = g.Save();
+            g.TranslateTransform(cx, cy);
+            g.RotateTransform(angle);
+            using (var br = new SolidBrush(ink))
+            using (var pen = new Pen(ink, 1.8f))
+            {
+                pen.StartCap = LineCap.Round;
+                pen.EndCap = LineCap.Round;
+                if (Theme.Dark)
+                {
+                    g.FillEllipse(br, -4.2f, -4.2f, 8.4f, 8.4f);
+                    for (int k = 0; k < 8; k++)
+                    {
+                        double a = k * Math.PI / 4;
+                        g.DrawLine(pen, (float)Math.Cos(a) * 7f, (float)Math.Sin(a) * 7f,
+                            (float)Math.Cos(a) * 9.6f, (float)Math.Sin(a) * 9.6f);
+                    }
+                }
+                else
+                {
+                    using (var full = new GraphicsPath())
+                    using (var cut = new GraphicsPath())
+                    {
+                        full.AddEllipse(-7f, -7f, 14f, 14f);
+                        cut.AddEllipse(-2f, -10f, 13f, 13f);
+                        using (var rg = new Region(full))
+                        {
+                            rg.Exclude(cut);
+                            g.FillRegion(br, rg);
+                        }
+                    }
+                }
+            }
+            g.Restore(st);
         }
 
         protected override void Draw(Graphics g, float w, float h)
         {
             Color ink = Util.InkOn(cur);
             Color soft = Color.FromArgb(200, ink);
+            long now = clk.ElapsedMilliseconds;
             g.Clear(cur);
             using (var lg = new LinearGradientBrush(new RectangleF(0, 0, w, h),
                 Color.FromArgb(46, 255, 255, 255), Color.FromArgb(56, 0, 0, 0), 90f))
                 g.FillRectangle(lg, 0, 0, w, h);
-            Icons.Pipette(g, w - 30, 140, 3.2f, Color.FromArgb(22, ink), Color.FromArgb(0, ink), 0.01f);
 
             Icons.Pipette(g, 20, 32, 0.5f, ink, cur, 1f);
             Gfx.Text(g, "Pipet Warna", Fonts.Semi(13), soft, new RectangleF(34, 12, 160, 22));
 
+            // tombol tema + pin
+            RectangleF tr = ThemeRect();
+            int ta = (int)(55 * themeT);
+            if (ta > 0)
+                using (var b = new SolidBrush(Color.FromArgb(ta, ink))) g.FillEllipse(b, tr);
+            float tb = (now - themeT0) / 450f;
+            float ang = tb >= 0 && tb < 1 ? 180f * (1f - (1f - tb) * (1f - tb)) : 0f;
+            DrawThemeIcon(g, tr, ink, ang);
+
             RectangleF pr = PinRect();
             int pa = (int)(pinned ? 40 + 30 * pinT : 55 * pinT);
             if (pa > 0)
-                using (var b = new SolidBrush(Color.FromArgb(pa, ink)))
-                    g.FillEllipse(b, pr);
+                using (var b = new SolidBrush(Color.FromArgb(pa, ink))) g.FillEllipse(b, pr);
             Icons.Pin(g, Util.Inset(pr, 7), ink, pinned);
 
-            Gfx.Text(g, Util.Hex(cur), Fonts.Bold(46), ink, HexRect());
-            Gfx.Text(g, "RGB " + cur.R + ", " + cur.G + ", " + cur.B, Fonts.Mono(14), soft,
-                new RectangleF(16, 100, w - 130, 20));
-
-            // ---- tombol pipet bulat ----
+            // ---- tombol pipet bulat di tengah ----
             PointF c = Center();
-            long now = clk.ElapsedMilliseconds;
             float sc = 1f + 0.10f * prox - 0.13f * pressT;
             float rr = R * sc;
 
-            // cincin denyut yang melebar saat kursor mendekat
             if (prox > 0.02f)
             {
                 float ph = (now % 1200) / 1200f;
-                float rad = rr + 4 + 22 * ph;
+                float rad = rr + 4 + 24 * ph;
                 using (var pen = new Pen(Color.FromArgb((int)(120 * prox * (1f - ph)), ink), 2f))
                     g.DrawEllipse(pen, c.X - rad, c.Y - rad, rad * 2, rad * 2);
+                float gr = rr + 10 * prox;
                 using (var b = new SolidBrush(Color.FromArgb((int)(34 * prox), ink)))
-                    g.FillEllipse(b, c.X - rr - 9 * prox, c.Y - rr - 9 * prox, (rr + 9 * prox) * 2, (rr + 9 * prox) * 2);
+                    g.FillEllipse(b, c.X - gr, c.Y - gr, gr * 2, gr * 2);
             }
-            // bayangan
             using (var b = new SolidBrush(Color.FromArgb((int)(46 + 18 * prox - 20 * pressT), 0, 0, 0)))
                 g.FillEllipse(b, c.X - rr + 1, c.Y - rr + 5, rr * 2 - 2, rr * 2);
-            // badan tombol
             var cr = new RectangleF(c.X - rr, c.Y - rr, rr * 2, rr * 2);
             using (var gb = new LinearGradientBrush(cr, ink, Util.Mix(ink, cur, 0.16), 90f))
                 g.FillEllipse(gb, cr);
@@ -373,7 +407,6 @@ namespace PipetWarna
                 g.DrawEllipse(pen, c.X - rr + 1, c.Y - rr + 1, rr * 2 - 2, rr * 2 - 2);
             DrawRipples(g, cr, rr, cur);
 
-            // ikon pipet (miring saat hover, bergoyang saat klik)
             float bt = (now - burstT0) / 650f;
             float wob = bt >= 0 && bt < 1 ? (float)(Math.Sin(bt * 18) * 14 * (1 - bt)) : 0f;
             GraphicsState st = g.Save();
@@ -381,19 +414,18 @@ namespace PipetWarna
             g.RotateTransform(-12f * prox + wob);
             g.ScaleTransform(sc, sc);
             g.TranslateTransform(-c.X, -c.Y);
-            Icons.Pipette(g, c.X - 11, c.Y + 13, 0.95f, cur, ink, 0.8f);
+            Icons.Pipette(g, c.X - 18, c.Y + 19, 1.55f, cur, ink, 0.9f);
             g.Restore(st);
 
-            // gelombang keluar saat diklik
             if (bt >= 0 && bt < 1)
             {
                 float e = 1f - (1f - bt) * (1f - bt);
-                float rad = rr + 4 + 34 * e;
+                float rad = rr + 4 + 36 * e;
                 using (var pen = new Pen(Color.FromArgb((int)(170 * (1 - bt)), ink), 3f * (1 - bt) + 0.8f))
                     g.DrawEllipse(pen, c.X - rad, c.Y - rad, rad * 2, rad * 2);
             }
 
-            Gfx.Text(g, "Pipet layar", Fonts.Semi(11), soft, new RectangleF(c.X - 50, 118, 100, 16),
+            Gfx.Text(g, "Pipet layar", Fonts.Semi(12), soft, new RectangleF(c.X - 60, h - 26, 120, 18),
                 StringAlignment.Center, StringAlignment.Center, false);
         }
 
@@ -401,7 +433,7 @@ namespace PipetWarna
         {
             if (OnCircle(p)) return 2;
             if (PinRect().Contains(p)) return 1;
-            if (HexRect().Contains(p)) return 3;
+            if (ThemeRect().Contains(p)) return 4;
             return 0;
         }
 
@@ -450,7 +482,12 @@ namespace PipetWarna
             int h = Hit(Lp(e));
             if (h == 1 && PinClicked != null) PinClicked();
             else if (h == 2 && PickClicked != null) PickClicked();
-            else if (h == 3 && HexClicked != null) HexClicked();
+            else if (h == 4)
+            {
+                themeT0 = clk.ElapsedMilliseconds;
+                Kick();
+                if (ThemeClicked != null) ThemeClicked();
+            }
         }
     }
 
@@ -930,6 +967,13 @@ namespace PipetWarna
             Controls.Add(tb);
         }
 
+        public void ApplyTheme()
+        {
+            tb.BackColor = Field;
+            tb.ForeColor = Theme.Fg;
+            Invalidate();
+        }
+
         public override float LogicalHeight { get { return 46; } }
         public bool HasFocus { get { return tb.Focused; } }
         public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
@@ -1008,6 +1052,85 @@ namespace PipetWarna
             Gfx.FillRound(g, Theme.Fg, new RectangleF(0, 0, w, h), h / 2);
             Gfx.Text(g, text, Fonts.Semi(13), Theme.Bg, new RectangleF(0, 0, w, h),
                 StringAlignment.Center, StringAlignment.Center, false);
+        }
+    }
+
+    class AboutView : UiControl
+    {
+        static readonly string[] Heart =
+        {
+            "..###...###..",
+            ".#####.#####.",
+            "#############",
+            "#############",
+            "#############",
+            ".###########.",
+            "..#########..",
+            "...#######...",
+            "....#####....",
+            ".....###.....",
+            "......#......"
+        };
+        Color accent = Color.Gray;
+
+        public override float LogicalHeight { get { return 330; } }
+        public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
+
+        protected override bool Step() { return Visible; }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (Visible) Kick();
+        }
+
+        protected override void Draw(Graphics g, float w, float h)
+        {
+            Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 16);
+            Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 16);
+            Gfx.Text(g, "Selalu support", Fonts.Bold(28), Theme.Fg, new RectangleF(0, 34, w, 44),
+                StringAlignment.Center, StringAlignment.Center, false);
+            Gfx.Text(g, "Vibe Coder indonesia.", Fonts.Semi(18), accent, new RectangleF(0, 80, w, 30),
+                StringAlignment.Center, StringAlignment.Center, false);
+
+            // hati pixel berdenyut (loop seperti gif, 6 bingkai)
+            int frame = (int)((clk.ElapsedMilliseconds / 150) % 6);
+            int[] sizes = { 10, 11, 12, 13, 12, 11 };
+            float px = sizes[frame];
+            int cols = Heart[0].Length, rows = Heart.Length;
+            float hw = cols * px, hh = rows * px;
+            float ox = (w - hw) / 2f, oy = 150 + (13 * rows - hh) / 2f;
+            SmoothingMode old = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.None;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            Color main = Color.FromArgb(255, 59, 92), shade = Color.FromArgb(214, 30, 69),
+                  light = Color.FromArgb(255, 179, 193);
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++)
+                {
+                    if (Heart[r][c] != '#') continue;
+                    Color col = r >= 6 || (c >= 9 && r >= 3) ? shade : main;
+                    if ((r == 1 && (c == 2 || c == 3)) || (r == 2 && c == 1)) col = light;
+                    using (var b = new SolidBrush(col))
+                        g.FillRectangle(b, ox + c * px, oy + r * px, px + 0.7f, px + 0.7f);
+                }
+            if (frame == 2 || frame == 3 || frame == 4)
+            {
+                Color sp = Color.FromArgb(255, 220, 120);
+                Sparkle(g, sp, ox - 14, oy + 6, 4);
+                Sparkle(g, sp, ox + hw + 8, oy - 6, 4);
+                if (frame == 3) Sparkle(g, sp, ox + hw + 14, oy + hh * 0.6f, 3);
+            }
+            g.SmoothingMode = old;
+        }
+
+        static void Sparkle(Graphics g, Color c, float x, float y, float u)
+        {
+            using (var b = new SolidBrush(c))
+            {
+                g.FillRectangle(b, x, y - u, u, u * 3);
+                g.FillRectangle(b, x - u, y, u * 3, u);
+            }
         }
     }
 

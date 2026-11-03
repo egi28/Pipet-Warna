@@ -171,16 +171,22 @@ namespace PipetWarna
 
         public static void Load()
         {
-            Dark = true;
+            bool d = true;
             try
             {
                 object v = Registry.GetValue(
                     @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
                     "AppsUseLightTheme", null);
-                if (v is int) Dark = (int)v == 0;
+                if (v is int) d = (int)v == 0;
             }
             catch (Exception) { }
 
+            Set(d);
+        }
+
+        public static void Set(bool dark)
+        {
+            Dark = dark;
             if (Dark)
             {
                 Bg = C(0x0E1012); Panel = C(0x15181B); Panel2 = C(0x1C2024); Line = C(0x272C32);
@@ -367,6 +373,12 @@ namespace PipetWarna
             catch (Exception) { }
         }
 
+        public static void ScrollbarTheme(IntPtr hwnd, bool dark)
+        {
+            try { SetWindowTheme(hwnd, dark ? "DarkMode_Explorer" : "Explorer", null); }
+            catch (Exception) { }
+        }
+
         public static void DarkScrollbars(IntPtr hwnd)
         {
             try { SetWindowTheme(hwnd, "DarkMode_Explorer", null); }
@@ -378,6 +390,7 @@ namespace PipetWarna
     {
         public static Color Current = Color.FromArgb(0x3E, 0x7C, 0x6B);
         public static List<string> History = new List<string>();
+        public static string ThemePref;
 
         static string Dir
         {
@@ -401,6 +414,10 @@ namespace PipetWarna
                     {
                         if (Util.TryParseHex(line.Substring(8), out c)) Current = c;
                     }
+                    else if (line.StartsWith("theme=", StringComparison.Ordinal))
+                    {
+                        ThemePref = line.Substring(6).Trim();
+                    }
                     else if (line.StartsWith("h=", StringComparison.Ordinal))
                     {
                         if (Util.TryParseHex(line.Substring(2), out c))
@@ -421,6 +438,7 @@ namespace PipetWarna
             {
                 Directory.CreateDirectory(Dir);
                 var lines = new List<string> { "current=" + Util.Hex(Current) };
+                if (ThemePref != null) lines.Add("theme=" + ThemePref);
                 lines.AddRange(History.Select(h => "h=" + h));
                 File.WriteAllLines(FilePath, lines);
             }

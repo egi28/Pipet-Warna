@@ -10,13 +10,14 @@ namespace PipetWarna
     {
         readonly HeaderView header = new HeaderView();
         readonly TabBar tabs = new TabBar();
-        readonly Page[] pages = { new Page(), new Page(), new Page() };
+        readonly Page[] pages = { new Page(), new Page(), new Page(), new Page() };
         readonly HexBox hex = new HexBox();
         readonly FormatList fmt = new FormatList();
         readonly RampView tint = new RampView("Tint", "campur putih", Color.White);
         readonly RampView tone = new RampView("Tone", "campur abu-abu", Color.FromArgb(128, 128, 128));
         readonly RampView shade = new RampView("Shade", "campur hitam", Color.Black);
         readonly SwatchGrid grid = new SwatchGrid();
+        readonly AboutView about = new AboutView();
         readonly Toast toast = new Toast();
         readonly FooterView footer = new FooterView();
         Color cur;
@@ -25,6 +26,8 @@ namespace PipetWarna
         {
             Theme.Load();
             Store.Load();
+            if (Store.ThemePref == "light") Theme.Set(false);
+            else if (Store.ThemePref == "dark") Theme.Set(true);
 
             Text = "Pipet Warna";
             AutoScaleDimensions = new SizeF(96f, 96f);
@@ -44,6 +47,7 @@ namespace PipetWarna
             pages[1].AddItem(tone);
             pages[1].AddItem(shade);
             pages[2].AddItem(grid);
+            pages[3].AddItem(about);
 
             foreach (Page p in pages) Controls.Add(p);
             Controls.Add(tabs);
@@ -53,7 +57,7 @@ namespace PipetWarna
 
             header.PickClicked += DoPick;
             header.PinClicked += TogglePin;
-            header.HexClicked += () => CopyToast(Util.Hex(cur));
+            header.ThemeClicked += ToggleTheme;
             fmt.Copied += (k, v) => CopyToast(v);
             hex.Submitted += c => SetColor(c, true);
             tint.ColorClicked += c => CopyToast(Util.Hex(c));
@@ -68,6 +72,7 @@ namespace PipetWarna
             };
             tabs.Changed += ShowPage;
 
+            ApplyTheme();
             RefreshHistory();
             SetColor(Store.Current, false);
             ShowPage(0);
@@ -86,6 +91,7 @@ namespace PipetWarna
             tone.Cur = cur;
             shade.Cur = cur;
             tabs.Accent = acc;
+            about.Accent = acc;
             hex.Accent = acc;
             hex.SetColor(cur);
             grid.CurrentHex = Util.Hex(cur);
@@ -98,6 +104,28 @@ namespace PipetWarna
                 RefreshHistory();
             }
             Store.Save();
+        }
+
+        void ToggleTheme()
+        {
+            Theme.Set(!Theme.Dark);
+            Store.ThemePref = Theme.Dark ? "dark" : "light";
+            ApplyTheme();
+            SetColor(cur, false);
+            Invalidate(true);
+        }
+
+        void ApplyTheme()
+        {
+            BackColor = Theme.Bg;
+            ForeColor = Theme.Fg;
+            foreach (Page p in pages)
+            {
+                p.BackColor = Theme.Bg;
+                if (p.IsHandleCreated) Native.ScrollbarTheme(p.Handle, Theme.Dark);
+            }
+            hex.ApplyTheme();
+            if (IsHandleCreated) Native.DarkTitleBar(Handle, Theme.Dark);
         }
 
         void RefreshHistory()
@@ -248,7 +276,7 @@ namespace PipetWarna
             if ((keyData & Keys.Control) != 0)
             {
                 Keys k = keyData & Keys.KeyCode;
-                if (k >= Keys.D1 && k <= Keys.D3)
+                if (k >= Keys.D1 && k <= Keys.D4)
                 {
                     ShowPage((int)k - (int)Keys.D1);
                     return true;
