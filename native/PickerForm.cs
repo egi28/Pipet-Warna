@@ -81,9 +81,9 @@ namespace PipetWarna
 
         Point BoxPos(Point p)
         {
-            int x = p.X + 30, y = p.Y + 30;
-            if (x + BoxW > shot.Width) x = p.X - 30 - BoxW;
-            if (y + BoxH > shot.Height) y = p.Y - 30 - BoxH;
+            int x = p.X + 12, y = p.Y + 12;
+            if (x + BoxW > shot.Width) x = p.X - 12 - BoxW;
+            if (y + BoxH > shot.Height) y = p.Y - 36 - BoxH;
             return new Point(Math.Max(0, x), Math.Max(0, y));
         }
 
