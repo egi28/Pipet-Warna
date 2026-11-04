@@ -48,6 +48,7 @@ namespace PipetWarna
             pages[1].AddItem(tint);
             pages[1].AddItem(tone);
             pages[1].AddItem(shade);
+            pages[2].TopPad = 2;
             pages[2].AddItem(actions);
             pages[2].AddItem(grid);
             pages[3].AddItem(about);

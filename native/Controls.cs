@@ -135,6 +135,7 @@ namespace PipetWarna
     class Page : Panel
     {
         public readonly List<UiControl> Items = new List<UiControl>();
+        public int TopPad = 16;
         bool busy;
 
         public Page()
@@ -167,7 +168,7 @@ namespace PipetWarna
                     float s = DeviceDpi / 96f;
                     int m = (int)Math.Round(16 * s), gap = (int)Math.Round(12 * s);
                     int w = Math.Max(10, ClientSize.Width - 2 * m);
-                    int y = m;
+                    int y = (int)Math.Round(TopPad * s);
                     int off = AutoScrollPosition.Y;
                     foreach (UiControl c in Items)
                     {
