@@ -994,6 +994,7 @@ namespace PipetWarna
     class SwatchGrid : UiControl
     {
         const int Cols = 3;
+        const float Pad = 9;
         const float CellH = 70, BtnH = 30, BtnGap = 8, GapX = 12, GapY = 18;
         List<string> items = new List<string>();
         string currentHex = "", popHex = "";
@@ -1044,15 +1045,15 @@ namespace PipetWarna
             {
                 if (items.Count == 0) return 120;
                 int rows = (items.Count + Cols - 1) / Cols;
-                return rows * (CellH + BtnGap + BtnH + GapY) - GapY;
+                return rows * (CellH + BtnGap + BtnH + GapY) - GapY + 2 * Pad;
             }
         }
 
         RectangleF Cell(int i, float w)
         {
-            float cw = (w - GapX * (Cols - 1)) / Cols;
+            float cw = (w - 2 * Pad - GapX * (Cols - 1)) / Cols;
             int row = i / Cols, col = i % Cols;
-            return new RectangleF(col * (cw + GapX), row * (CellH + BtnGap + BtnH + GapY), cw, CellH);
+            return new RectangleF(Pad + col * (cw + GapX), Pad + row * (CellH + BtnGap + BtnH + GapY), cw, CellH);
         }
 
         RectangleF BtnRect(int i, float w)
@@ -1403,14 +1404,15 @@ namespace PipetWarna
         readonly string text;
         Color accent = Color.Gray;
         bool hovered, down;
-        float hov, press;
+        float hov, press, prox, proxT;
         bool danger;
         public bool Danger { get { return danger; } set { danger = value; Invalidate(); } }
         public int Icon; // 0 unduh, 1 sampah
         public event Action Clicked;
 
         public ActionButton(string text) { this.text = text; }
-        public override float LogicalHeight { get { return 42; } }
+        public void SetProximity(float p) { proxT = p; Kick(); }
+        public override float LogicalHeight { get { return 38; } }
         public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
 
         protected override bool Step()
@@ -1418,44 +1420,51 @@ namespace PipetWarna
             bool m = false;
             m |= Approach(ref hov, hovered ? 1f : 0f);
             m |= Approach(ref press, down ? 1f : 0f, 0.4f);
+            m |= Approach(ref prox, proxT, 0.2f);
+            if (hov > 0.01f || prox > 0.01f) m = true;
             return m;
         }
 
         protected override void Draw(Graphics g, float w, float h)
         {
-            float rad = (h - 8) / 2f;
-            float sc = 1f + 0.01f * hov - 0.03f * press;
+            float rad = (h - 10) / 2f;
+            float act = Math.Max(hov, prox);
+            float sc = 1f + 0.02f * hov + 0.025f * prox - 0.035f * press;
             GraphicsState st = g.Save();
             g.TranslateTransform(w / 2f, h / 2f);
             g.ScaleTransform(sc, sc);
             g.TranslateTransform(-w / 2f, -h / 2f);
-            var r = new RectangleF(3, 2, w - 6, h - 8);
+            var r = new RectangleF(6, 3, w - 12, h - 10);
             Color ink;
             if (Danger)
             {
                 Color dc = Theme.Dark ? Color.FromArgb(255, 107, 107) : Color.FromArgb(217, 45, 32);
                 ink = dc;
                 Gfx.FillRound(g, Theme.Panel, r, rad);
-                if (hov > 0.01f) Gfx.FillRound(g, Color.FromArgb((int)(44 * hov), dc), r, rad);
-                Gfx.StrokeRound(g, Color.FromArgb((int)(150 + 90 * hov), dc),
+                if (act > 0.01f) Gfx.FillRound(g, Color.FromArgb((int)(44 * act), dc), r, rad);
+                Gfx.StrokeRound(g, Color.FromArgb((int)(150 + 90 * act), dc),
                     new RectangleF(r.X + 0.75f, r.Y + 0.75f, r.Width - 1.5f, r.Height - 1.5f), rad, 1.5f);
                 DrawRipples(g, r, rad, dc);
             }
             else
             {
                 ink = Util.InkOn(accent);
-                Gfx.FillRound(g, Color.FromArgb((int)(40 + 30 * hov), 0, 0, 0), new RectangleF(6, 5, w - 12, h - 8), rad);
+                Gfx.FillRound(g, Color.FromArgb((int)(40 + 30 * act), 0, 0, 0), new RectangleF(9, 6, w - 18, h - 10), rad);
                 using (var p = Util.Round(r, rad))
-                using (var gb = new LinearGradientBrush(r, Util.Mix(accent, Color.White, 0.08 + 0.10 * hov),
+                using (var gb = new LinearGradientBrush(r, Util.Mix(accent, Color.White, 0.08 + 0.10 * act),
                     Util.Mix(accent, Color.Black, 0.12), 90f))
                     g.FillPath(gb, p);
                 DrawRipples(g, r, rad, ink);
             }
 
-            Font f = Fonts.Semi(13);
+            Font f = Fonts.Semi(12);
             string label = Loc.T(text);
             float tw = Gfx.Width(g, label, f);
-            float sx = (w - (tw + 30)) / 2f, cy = r.Y + r.Height / 2f;
+            float sx = (w - (tw + 27)) / 2f, cy = r.Y + r.Height / 2f;
+            GraphicsState ig = g.Save();
+            g.TranslateTransform(sx, cy + (float)Math.Sin(clk.ElapsedMilliseconds / 130.0) * 1.4f * act);
+            g.ScaleTransform(0.82f, 0.82f);
+            g.TranslateTransform(-sx, -cy);
             using (var pen = new Pen(ink, 2f))
             {
                 pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
@@ -1472,7 +1481,8 @@ namespace PipetWarna
                     g.DrawLines(pen, new[] { new PointF(sx + 1, cy + 3), new PointF(sx + 1, cy + 8), new PointF(sx + 15, cy + 8), new PointF(sx + 15, cy + 3) });
                 }
             }
-            Gfx.Text(g, label, f, ink, new RectangleF(sx + 28, r.Y, tw + 8, r.Height),
+            g.Restore(ig);
+            Gfx.Text(g, label, f, ink, new RectangleF(sx + 24, r.Y, tw + 8, r.Height),
                 StringAlignment.Near, StringAlignment.Center, false);
             g.Restore(st);
         }
@@ -1500,21 +1510,56 @@ namespace PipetWarna
         public readonly ActionButton Save = new ActionButton("save_all");
         public readonly ActionButton Clear = new ActionButton("clear_all") { Danger = true, Icon = 1 };
 
+        readonly Timer poll = new Timer { Interval = 50 };
+
         public ButtonRow()
         {
+            poll.Tick += (s2, e2) => Poll();
             Controls.Add(Save);
             Controls.Add(Clear);
         }
 
-        public override float LogicalHeight { get { return 42; } }
+        public override float LogicalHeight { get { return 38; } }
 
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            int gap = (int)Math.Round(10 * S);
+            int gap = (int)Math.Round(4 * S);
             int wc = (int)((Width - gap) * 0.37);
             Save.SetBounds(0, 0, Width - gap - wc, Height);
             Clear.SetBounds(Width - wc, 0, wc, Height);
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (Visible) poll.Start(); else poll.Stop();
+        }
+
+        static float RectDist(Point p, Rectangle r)
+        {
+            float dx = Math.Max(Math.Max(r.Left - p.X, 0), p.X - r.Right);
+            float dy = Math.Max(Math.Max(r.Top - p.Y, 0), p.Y - r.Bottom);
+            return (float)Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        void Poll()
+        {
+            if (!IsHandleCreated) return;
+            Point cp = PointToClient(Cursor.Position);
+            float range = 70 * S;
+            foreach (ActionButton b in new[] { Save, Clear })
+            {
+                float t = 1f - RectDist(cp, b.Bounds) / range;
+                t = Math.Max(0f, Math.Min(1f, t));
+                b.SetProximity(t * t * (3f - 2f * t));
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) poll.Dispose();
+            base.Dispose(disposing);
         }
 
         protected override void Draw(Graphics g, float w, float h) { }
