@@ -190,15 +190,41 @@ namespace PipetWarna
         public readonly string[] Names = { "tab_code", "tab_tone", "tab_history", "tab_about" };
         int index, badge, hot = -1;
         float pos;
-        Color accent = Color.Gray;
+        Color accent = Color.Gray, accFrom = Color.Gray, accTo = Color.Gray;
+        long accT0 = -100000;
+        bool accInit;
         public event Action<int> Changed;
 
         public override float LogicalHeight { get { return 58; } }
         public int Index { get { return index; } set { index = value; Kick(); Invalidate(); } }
         public int Badge { get { return badge; } set { badge = value; Invalidate(); } }
-        public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
+        public Color Accent
+        {
+            get { return accTo; }
+            set
+            {
+                if (!accInit) { accent = accFrom = accTo = value; accInit = true; Invalidate(); return; }
+                if (value == accTo) return;
+                accFrom = accent;
+                accTo = value;
+                accT0 = clk.ElapsedMilliseconds;
+                Kick();
+            }
+        }
 
-        protected override bool Step() { return Approach(ref pos, index, 0.22f); }
+        protected override bool Step()
+        {
+            bool m = Approach(ref pos, index, 0.22f);
+            long dt = clk.ElapsedMilliseconds - accT0;
+            if (dt < 520)
+            {
+                double x = dt / 520.0;
+                accent = Util.Mix(accFrom, accTo, 1 - Math.Pow(1 - x, 3));
+                m = true;
+            }
+            else if (accent != accTo) { accent = accTo; m = true; }
+            return m;
+        }
 
         RectangleF Track(float w) { return new RectangleF(16, 9, w - 32, 40); }
 
@@ -210,16 +236,20 @@ namespace PipetWarna
             Gfx.StrokeRound(g, Theme.Line, new RectangleF(tr.X + .5f, tr.Y + .5f, tr.Width - 1, tr.Height - 1), 20);
             float seg = (tr.Width - 8) / Names.Length;
             var ind = new RectangleF(tr.X + 4 + pos * seg, tr.Y + 4, seg, tr.Height - 8);
+            Color barFill = Util.Mix(accent, Color.White, Theme.Dark ? 0.32 : 0.12);
+            Color barInk = Util.InkOn(barFill);
             using (var path = Util.Round(ind, 16))
             {
-                using (var b = new SolidBrush(Color.FromArgb(Theme.Dark ? 60 : 46, accent))) g.FillPath(b, path);
-                using (var pen = new Pen(Color.FromArgb(150, accent), 1f)) g.DrawPath(pen, path);
+                using (var sh = new SolidBrush(Color.FromArgb(70, 0, 0, 0)))
+                using (var sp = Util.Round(new RectangleF(ind.X + 1, ind.Y + 2, ind.Width - 2, ind.Height), 16))
+                    g.FillPath(sh, sp);
+                using (var b = new SolidBrush(barFill)) g.FillPath(b, path);
             }
             Font f = Fonts.Semi(13);
             for (int i = 0; i < Names.Length; i++)
             {
                 bool sel = i == index;
-                Color col = sel || hot == i ? Theme.Fg : Theme.Muted;
+                Color col = sel ? barInk : (hot == i ? Theme.Fg : Theme.Muted);
                 float x = tr.X + 4 + i * seg;
                 float textW = Gfx.Width(g, Loc.T(Names[i]), f);
                 bool hasBadge = i == 2 && badge > 0;
@@ -231,8 +261,8 @@ namespace PipetWarna
                 if (hasBadge)
                 {
                     var br = new RectangleF(x0 + textW + 6, tr.Y + tr.Height / 2f - 8.5f, bw, 17);
-                    Gfx.FillRound(g, sel ? accent : Theme.Panel2, br, 8.5f);
-                    Gfx.Text(g, bt, Fonts.Semi(10), sel ? Util.InkOn(accent) : Theme.Muted, br,
+                    Gfx.FillRound(g, sel ? Color.FromArgb(60, barInk) : Theme.Panel2, br, 8.5f);
+                    Gfx.Text(g, bt, Fonts.Semi(10), sel ? barInk : Theme.Muted, br,
                         StringAlignment.Center, StringAlignment.Center, false);
                 }
             }
@@ -272,7 +302,9 @@ namespace PipetWarna
     class HeaderView : UiControl
     {
         const float R = 42f;
-        Color cur = Color.Gray;
+        Color cur = Color.Gray, shown = Color.Gray, colFrom = Color.Gray, colTo = Color.Gray;
+        long colT0 = -100000;
+        bool colInit;
         bool pinned, down, inside;
         int hot; // 0 none, 1 pin, 2 tombol bulat, 4 tema
         float prox, pinT, themeT, pressT, tipPin, tipTheme, tipLang, langT, langPos, pinFill;
@@ -282,7 +314,26 @@ namespace PipetWarna
         public event Action PickClicked, PinClicked, ThemeClicked, LangClicked;
 
         public override float LogicalHeight { get { return 156; } }
-        public Color Cur { get { return cur; } set { cur = value; Invalidate(); } }
+        public Color Cur
+        {
+            get { return cur; }
+            set
+            {
+                if (!colInit)
+                {
+                    cur = shown = colFrom = colTo = value;
+                    colInit = true;
+                    Invalidate();
+                    return;
+                }
+                if (value == cur) return;
+                colFrom = shown;
+                colTo = value;
+                cur = value;
+                colT0 = clk.ElapsedMilliseconds;
+                Kick();
+            }
+        }
         public bool Pinned { get { return pinned; } set { pinned = value; Kick(); Invalidate(); } }
 
         // pusat tombol tema dalam piksel kontrol (untuk animasi lingkaran melebar)
@@ -327,6 +378,14 @@ namespace PipetWarna
         protected override bool Step()
         {
             bool m = false;
+            long cn = clk.ElapsedMilliseconds - colT0;
+            if (cn < 520)
+            {
+                double cx0 = cn / 520.0;
+                shown = Util.Mix(colFrom, colTo, 1 - Math.Pow(1 - cx0, 3));
+                m = true;
+            }
+            else if (shown != colTo) { shown = colTo; m = true; }
             m |= Approach(ref prox, Proximity(), 0.22f);
             m |= Approach(ref pinT, hot == 1 ? 1f : 0f);
             m |= Approach(ref themeT, hot == 4 ? 1f : 0f);
@@ -384,6 +443,7 @@ namespace PipetWarna
 
         protected override void Draw(Graphics g, float w, float h)
         {
+            Color cur = shown;
             Color ink = Util.InkOn(cur);
             Color soft = Color.FromArgb(200, ink);
             long now = clk.ElapsedMilliseconds;
