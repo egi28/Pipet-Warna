@@ -993,12 +993,15 @@ namespace PipetWarna
 
     class SwatchGrid : UiControl
     {
-        const float CellH = 66, BtnH = 28, BtnGap = 6, Gap = 10;
+        const int Cols = 3;
+        const float CellH = 70, BtnH = 30, BtnGap = 8, GapX = 12, GapY = 18;
         List<string> items = new List<string>();
-        string currentHex = "";
+        string currentHex = "", popHex = "";
         Color accent = Color.Gray;
-        int hot = -1, rippleCell;
-        bool hotDel, hotBtn, rippleBtn;
+        int hot = -1, rippleCell = 0, downIdx = -1, burstIdx = -1;
+        bool hotDel, hotBtn, rippleBtn, downBtn, firstSet = true;
+        long popT0 = -100000, burstT0 = -100000;
+        float[] hoverT = new float[0], btnT = new float[0], pressT = new float[0];
         public event Action<string> SaveRequested;
         public event Action<Color> Selected;
         public event Action<string> Deleted;
@@ -1006,29 +1009,50 @@ namespace PipetWarna
         public List<string> Items
         {
             get { return items; }
-            set { items = value; Invalidate(); }
+            set
+            {
+                List<string> old = items;
+                items = value;
+                if (!firstSet && value.Count > 0 && !old.Contains(value[0]))
+                {
+                    popHex = value[0];
+                    popT0 = clk.ElapsedMilliseconds;
+                    Kick();
+                }
+                firstSet = false;
+                EnsureArrays();
+                Invalidate();
+            }
         }
 
         public string CurrentHex { get { return currentHex; } set { currentHex = value; Invalidate(); } }
         public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
+
+        void EnsureArrays()
+        {
+            if (hoverT.Length != items.Count)
+            {
+                hoverT = new float[items.Count];
+                btnT = new float[items.Count];
+                pressT = new float[items.Count];
+            }
+        }
 
         public override float LogicalHeight
         {
             get
             {
                 if (items.Count == 0) return 120;
-                int rows = (items.Count + 3) / 4;
-                return rows * (CellH + BtnGap + BtnH + Gap) - Gap;
+                int rows = (items.Count + Cols - 1) / Cols;
+                return rows * (CellH + BtnGap + BtnH + GapY) - GapY;
             }
         }
 
         RectangleF Cell(int i, float w)
         {
-            float cw = (w - Gap * 3 + 6) / 4f;
-            int row = i / 4, col = i % 4;
-            float gx = 6;
-            cw = (w - gx * 3) / 4f;
-            return new RectangleF(col * (cw + gx), row * (CellH + BtnGap + BtnH + Gap), cw, CellH);
+            float cw = (w - GapX * (Cols - 1)) / Cols;
+            int row = i / Cols, col = i % Cols;
+            return new RectangleF(col * (cw + GapX), row * (CellH + BtnGap + BtnH + GapY), cw, CellH);
         }
 
         RectangleF BtnRect(int i, float w)
@@ -1045,7 +1069,30 @@ namespace PipetWarna
 
         static RectangleF DelRect(RectangleF r)
         {
-            return new RectangleF(r.Right - 24, r.Y + 5, 19, 19);
+            return new RectangleF(r.Right - 26, r.Y + 6, 20, 20);
+        }
+
+        protected override bool Step()
+        {
+            EnsureArrays();
+            bool m = false;
+            for (int i = 0; i < items.Count; i++)
+            {
+                m |= Approach(ref hoverT[i], hot == i ? 1f : 0f, 0.22f);
+                m |= Approach(ref btnT[i], hot == i && hotBtn ? 1f : 0f, 0.25f);
+                m |= Approach(ref pressT[i], downIdx == i && downBtn ? 1f : 0f, 0.4f);
+            }
+            long now = clk.ElapsedMilliseconds;
+            if (now - popT0 < 480 || now - burstT0 < 340) m = true;
+            if (hot >= 0 && hotBtn) m = true; // ikon unduh bergoyang selama disorot
+            return m;
+        }
+
+        static float EaseOutBack(float x)
+        {
+            const float c1 = 1.70158f, c3 = c1 + 1f;
+            float u = x - 1f;
+            return 1f + c3 * u * u * u + c1 * u * u;
         }
 
         protected override void Draw(Graphics g, float w, float h)
@@ -1060,6 +1107,8 @@ namespace PipetWarna
                 Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 12);
                 return;
             }
+            EnsureArrays();
+            long now = clk.ElapsedMilliseconds;
             Font bf = Fonts.Semi(12);
             string saveText = Loc.T("save");
             float stw = Gfx.Width(g, saveText, bf);
@@ -1068,42 +1117,84 @@ namespace PipetWarna
                 Color c;
                 if (!Util.TryParseHex(items[i], out c)) continue;
                 RectangleF r = Cell(i, w);
-                Gfx.FillRound(g, c, r, 10);
+                RectangleF full = Full(i, w);
+
+                // animasi muncul untuk warna yang baru diambil
+                GraphicsState outer = g.Save();
+                float pop = 1f;
+                if (items[i] == popHex)
+                {
+                    float x = Math.Min(1f, (now - popT0) / 460f);
+                    if (x < 1f) pop = 0.55f + 0.45f * EaseOutBack(x);
+                }
+                if (pop != 1f)
+                {
+                    float fx = full.X + full.Width / 2f, fy = full.Y + full.Height / 2f;
+                    g.TranslateTransform(fx, fy);
+                    g.ScaleTransform(pop, pop);
+                    g.TranslateTransform(-fx, -fy);
+                }
+
+                // kotak warna: terangkat + membesar saat kursor mendekat
+                float ht = hoverT[i];
+                GraphicsState inner = g.Save();
+                float cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f;
+                float sc = 1f + 0.05f * ht;
+                g.TranslateTransform(cx, cy - 3f * ht);
+                g.ScaleTransform(sc, sc);
+                g.TranslateTransform(-cx, -cy);
+                if (ht > 0.02f)
+                    Gfx.FillRound(g, Color.FromArgb((int)(64 * ht), 0, 0, 0), new RectangleF(r.X + 3, r.Y + 6, r.Width - 6, r.Height), 12);
+                Gfx.FillRound(g, c, r, 12);
+                Gfx.StrokeRound(g, Color.FromArgb(46, 0, 0, 0), r, 12, 1f);
                 bool isCur = string.Equals(items[i], currentHex, StringComparison.OrdinalIgnoreCase);
                 Color ink = Util.InkOn(c);
-                Gfx.StrokeRound(g, Theme.Line, r, 10, 1f);
                 Gfx.Text(g, items[i], Fonts.Mono(10, isCur), ink,
-                    new RectangleF(r.X + 8, r.Bottom - 22, r.Width - 12, 18));
+                    new RectangleF(r.X + 10, r.Bottom - 24, r.Width - 14, 18));
                 if (hot == i)
                 {
                     var d = DelRect(r);
                     using (var b = new SolidBrush(Color.FromArgb(hotDel ? 90 : 50, ink)))
                         g.FillEllipse(b, d);
-                    Gfx.Text(g, "\u00D7", Fonts.Semi(14), ink, d, StringAlignment.Center, StringAlignment.Center, false);
+                    Gfx.Text(g, "×", Fonts.Semi(14), ink, d, StringAlignment.Center, StringAlignment.Center, false);
                 }
+                g.Restore(inner);
 
-                // tombol Simpan di bawah kotak warna
+                // tombol Simpan: isi menyala, ikon bergoyang, menekan saat diklik
                 RectangleF br = BtnRect(i, w);
-                bool bh = hot == i && hotBtn;
-                Gfx.FillRound(g, bh ? Color.FromArgb(Theme.Dark ? 70 : 46, accent) : Theme.Panel, br, 10);
-                Gfx.StrokeRound(g, bh ? accent : Theme.Line, new RectangleF(br.X + .5f, br.Y + .5f, br.Width - 1, br.Height - 1), 10, bh ? 1.5f : 1f);
+                float bt = btnT[i], pp = pressT[i];
+                GraphicsState bs = g.Save();
+                float bx = br.X + br.Width / 2f, by = br.Y + br.Height / 2f;
+                float bsc = 1f + 0.03f * bt - 0.07f * pp;
+                g.TranslateTransform(bx, by);
+                g.ScaleTransform(bsc, bsc);
+                g.TranslateTransform(-bx, -by);
+                Gfx.FillRound(g, Theme.Panel, br, 11);
+                if (bt > 0.01f)
+                    Gfx.FillRound(g, Color.FromArgb((int)((Theme.Dark ? 80 : 56) * bt), accent), br, 11);
+                Gfx.StrokeRound(g, Util.Mix(Theme.Line, accent, bt), new RectangleF(br.X + .5f, br.Y + .5f, br.Width - 1, br.Height - 1), 11, 1f + 0.5f * bt);
                 float total = 14 + 6 + stw;
-                float ix = br.X + (br.Width - total) / 2f, cy = br.Y + br.Height / 2f;
-                using (var pen = new Pen(Theme.Fg, 1.7f))
+                float ix = br.X + (br.Width - total) / 2f, icy = br.Y + br.Height / 2f;
+                float bob = (float)Math.Sin(now / 130.0) * 1.7f * bt;
+                float bx2 = (now - burstT0) / 340f;
+                if (burstIdx == i && bx2 >= 0 && bx2 < 1) bob += 4.5f * (float)Math.Sin(bx2 * Math.PI);
+                using (var pen = new Pen(Theme.Fg, 1.8f))
                 {
                     pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
-                    g.DrawLine(pen, ix + 7, cy - 5.5f, ix + 7, cy + 2);
-                    g.DrawLines(pen, new[] { new PointF(ix + 3.5f, cy - 1.5f), new PointF(ix + 7, cy + 2), new PointF(ix + 10.5f, cy - 1.5f) });
-                    g.DrawLines(pen, new[] { new PointF(ix + 1, cy + 2), new PointF(ix + 1, cy + 6), new PointF(ix + 13, cy + 6), new PointF(ix + 13, cy + 2) });
+                    g.DrawLine(pen, ix + 7, icy - 5.5f + bob, ix + 7, icy + 2 + bob);
+                    g.DrawLines(pen, new[] { new PointF(ix + 3.5f, icy - 1.5f + bob), new PointF(ix + 7, icy + 2 + bob), new PointF(ix + 10.5f, icy - 1.5f + bob) });
+                    g.DrawLines(pen, new[] { new PointF(ix + 1, icy + 2), new PointF(ix + 1, icy + 6), new PointF(ix + 13, icy + 6), new PointF(ix + 13, icy + 2) });
                 }
-                Gfx.Text(g, saveText, bf, Theme.Fg, new RectangleF(ix + 20, br.Y, stw + 6, br.Height),
+                Gfx.Text(g, saveText, bf, Theme.Fg, new RectangleF(ix + 21, br.Y, stw + 6, br.Height),
                     StringAlignment.Near, StringAlignment.Center, false);
+                g.Restore(bs);
+                g.Restore(outer);
             }
             Color rc;
             if (rippleCell < items.Count && Util.TryParseHex(items[rippleCell], out rc))
             {
-                if (rippleBtn) DrawRipples(g, BtnRect(rippleCell, w), 10, accent);
-                else DrawRipples(g, Cell(rippleCell, w), 10, Util.InkOn(rc));
+                if (rippleBtn) DrawRipples(g, BtnRect(rippleCell, w), 11, accent);
+                else DrawRipples(g, Cell(rippleCell, w), 12, Util.InkOn(rc));
             }
         }
 
@@ -1111,7 +1202,11 @@ namespace PipetWarna
         {
             float w = Width / S;
             for (int i = 0; i < items.Count; i++)
-                if (Full(i, w).Contains(p)) return i;
+            {
+                RectangleF f = Full(i, w);
+                f.Inflate(5, 4);
+                if (f.Contains(p)) return i;
+            }
             return -1;
         }
 
@@ -1123,7 +1218,18 @@ namespace PipetWarna
             if (i < 0) return;
             rippleCell = i;
             rippleBtn = BtnRect(i, Width / S).Contains(p);
+            downIdx = i;
+            downBtn = rippleBtn;
             StartRipple(p);
+            Kick();
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            downIdx = -1;
+            downBtn = false;
+            Kick();
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -1137,7 +1243,7 @@ namespace PipetWarna
             {
                 hot = i; hotDel = del; hotBtn = btn;
                 SetHand(i >= 0);
-                Invalidate();
+                Kick();
             }
         }
 
@@ -1146,7 +1252,8 @@ namespace PipetWarna
             hot = -1;
             hotDel = false;
             hotBtn = false;
-            Invalidate();
+            downIdx = -1;
+            Kick();
         }
 
         protected override void OnMouseClick(MouseEventArgs e)
@@ -1158,6 +1265,9 @@ namespace PipetWarna
             float w = Width / S;
             if (BtnRect(i, w).Contains(p))
             {
+                burstIdx = i;
+                burstT0 = clk.ElapsedMilliseconds;
+                Kick();
                 if (SaveRequested != null) SaveRequested(items[i]);
                 return;
             }
