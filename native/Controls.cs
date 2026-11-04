@@ -301,6 +301,7 @@ namespace PipetWarna
         const float R = 42f;
         Color cur = Color.Gray, shown = Color.Gray, colFrom = Color.Gray, colTo = Color.Gray;
         long colT0 = -100000;
+        float lead = 1f, follow = 1f;
         bool colInit;
         bool pinned, down, inside;
         int hot; // 0 none, 1 pin, 2 tombol bulat, 4 tema
@@ -376,13 +377,16 @@ namespace PipetWarna
         {
             bool m = false;
             long cn = clk.ElapsedMilliseconds - colT0;
-            if (cn < 520)
+            if (cn < 700)
             {
-                double cx0 = cn / 520.0;
-                shown = Util.Mix(colFrom, colTo, 1 - Math.Pow(1 - cx0, 3));
+                double x0 = cn / 700.0;
+                lead = (float)(1 - Math.Pow(1 - x0, 3));
+                double y0 = Math.Max(0.0, (x0 - 0.16) / 0.84);
+                follow = (float)(1 - Math.Pow(1 - y0, 3));
+                shown = Util.Mix(colFrom, colTo, follow);
                 m = true;
             }
-            else if (shown != colTo) { shown = colTo; m = true; }
+            else if (shown != colTo || lead < 1f || follow < 1f) { shown = colTo; lead = follow = 1f; m = true; }
             m |= Approach(ref prox, Proximity(), 0.22f);
             m |= Approach(ref pinT, hot == 1 ? 1f : 0f);
             m |= Approach(ref themeT, hot == 4 ? 1f : 0f);
@@ -444,7 +448,24 @@ namespace PipetWarna
             Color ink = Util.InkOn(cur);
             Color soft = Color.FromArgb(200, ink);
             long now = clk.ElapsedMilliseconds;
-            g.Clear(cur);
+            if (follow >= 1f) g.Clear(colTo);
+            else
+            {
+                // gelombang warna baru melebar dari tombol pipet: pita terang di depan, warna asli menyusul
+                PointF bc = Center();
+                float mx = Math.Max(bc.X, w - bc.X), my = Math.Max(bc.Y, h - bc.Y);
+                float maxR = (float)Math.Sqrt(mx * mx + my * my) + 6;
+                g.Clear(colFrom);
+                float r1 = maxR * lead, r2 = maxR * follow;
+                Color band = Util.Mix(colTo, Color.White, 0.28);
+                using (var b1 = new SolidBrush(band))
+                    g.FillEllipse(b1, bc.X - r1, bc.Y - r1, r1 * 2, r1 * 2);
+                if (r2 > 1)
+                    using (var b2 = new SolidBrush(colTo))
+                        g.FillEllipse(b2, bc.X - r2, bc.Y - r2, r2 * 2, r2 * 2);
+                using (var pen = new Pen(Color.FromArgb((int)(120 * (1f - lead)), Color.White), 2.5f))
+                    g.DrawEllipse(pen, bc.X - r1, bc.Y - r1, r1 * 2, r1 * 2);
+            }
             using (var lg = new LinearGradientBrush(new RectangleF(0, 0, w, h),
                 Color.FromArgb(46, 255, 255, 255), Color.FromArgb(56, 0, 0, 0), 90f))
                 g.FillRectangle(lg, 0, 0, w, h);

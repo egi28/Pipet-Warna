@@ -11,7 +11,7 @@ namespace PipetWarna
     // Opening 3 detik: logo + nama aplikasi + kredit.
     class SplashForm : Form
     {
-        const int TotalMs = 2500, FadeIn = 280, FadeOut = 320;
+        const int TotalMs = 1000, FadeIn = 180, FadeOut = 220;
         readonly Stopwatch clock = new Stopwatch();
         readonly Timer timer = new Timer { Interval = 15 };
         Image logo;
