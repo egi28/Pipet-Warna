@@ -818,7 +818,7 @@ namespace PipetWarna
             this.target = target;
         }
 
-        public override float LogicalHeight { get { return 112; } }
+        public override float LogicalHeight { get { return 108; } }
         public Color Cur { get { return cur; } set { cur = value; Invalidate(); } }
 
         Color At(int i) { return Util.Mix(cur, target, (i + 1) / 10.0); }
@@ -827,31 +827,62 @@ namespace PipetWarna
         {
             float gap = 4;
             float cw = (w - 24 - gap * 8) / 9f;
-            return new RectangleF(12 + i * (cw + gap), 36, cw, 38);
+            return new RectangleF(12 + i * (cw + gap), 56, cw, 32);
         }
 
         protected override void Draw(Graphics g, float w, float h)
         {
             Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 10);
-            Gfx.Text(g, title, Fonts.Bold(14), Theme.Fg, new RectangleF(14, 8, 90, 24));
-            Gfx.Text(g, Loc.T(subtitle), Fonts.Ui(12), Theme.Muted, new RectangleF(w - 194, 8, 180, 24),
-                StringAlignment.Far, StringAlignment.Center);
+
+            // judul + titik warna asal
+            using (var db = new SolidBrush(cur))
+                g.FillEllipse(db, 14, 13, 13, 13);
+            using (var dp = new Pen(Color.FromArgb(50, 0, 0, 0), 1f))
+                g.DrawEllipse(dp, 14, 13, 13, 13);
+            Gfx.Text(g, title, Fonts.Bold(14), Theme.Fg, new RectangleF(34, 8, 90, 24));
+
+            // keterangan sebagai chip di kanan
+            Font cf = Fonts.Ui(11);
+            string st = Loc.T(subtitle);
+            float tw = Gfx.Width(g, st, cf);
+            var chip = new RectangleF(w - 14 - tw - 16, 10, tw + 16, 20);
+            Gfx.FillRound(g, Theme.Panel2, chip, 6);
+            Gfx.Text(g, st, cf, Theme.Muted, chip, StringAlignment.Center, StringAlignment.Center, false);
+
+            // pita gradasi halus dari warna asal ke warna tujuan
+            var bar = new RectangleF(12, 38, w - 24, 10);
+            using (var bp = Util.Round(bar, 5))
+            using (var lg = new LinearGradientBrush(bar, Util.Mix(cur, target, 0.1), Util.Mix(cur, target, 0.9), 0f))
+            {
+                g.FillPath(lg, bp);
+                using (var pen = new Pen(Color.FromArgb(34, 0, 0, 0), 1f)) g.DrawPath(pen, bp);
+            }
+
             for (int i = 0; i < 9; i++)
             {
                 RectangleF r = Cell(i, w);
                 Color c = At(i);
                 bool on = hot == i;
-                if (on) r = new RectangleF(r.X, r.Y - 3, r.Width, r.Height + 3);
+                if (on) r = new RectangleF(r.X - 1, r.Y - 3, r.Width + 2, r.Height + 3);
                 if (on)
-                    Gfx.FillRound(g, Color.FromArgb(70, 0, 0, 0), new RectangleF(r.X + 1, r.Y + 3, r.Width - 2, r.Height), 6);
+                    Gfx.FillRound(g, Color.FromArgb(60, 0, 0, 0), new RectangleF(r.X + 1, r.Y + 3, r.Width - 2, r.Height), 6);
                 Gfx.FillRound(g, c, r, 6);
-                Gfx.StrokeRound(g, Color.FromArgb(48, 0, 0, 0), r, 6, 1f);
+                Gfx.StrokeRound(g, Color.FromArgb(44, 0, 0, 0), r, 6, 1f);
                 Gfx.Text(g, ((i + 1) * 10).ToString(), Fonts.Ui(10), on ? Theme.Fg : Theme.Muted,
-                    new RectangleF(r.X - 4, 77, r.Width + 8, 14), StringAlignment.Center, StringAlignment.Center, false);
+                    new RectangleF(r.X - 4, 91, r.Width + 8, 14), StringAlignment.Center, StringAlignment.Center, false);
             }
+
+            // penanda posisi di pita saat kursor di atas sebuah kotak
+            if (hot >= 0)
+            {
+                RectangleF hc = Cell(hot, w);
+                float mx = hc.X + hc.Width / 2f, my = bar.Y + bar.Height / 2f;
+                Color mc = At(hot);
+                using (var mb = new SolidBrush(mc)) g.FillEllipse(mb, mx - 5.5f, my - 5.5f, 11, 11);
+                using (var mp = new Pen(Util.InkOn(mc), 2f)) g.DrawEllipse(mp, mx - 5.5f, my - 5.5f, 11, 11);
+            }
+
             DrawRipples(g, Cell(rippleCell, w), 6, Util.InkOn(At(rippleCell)));
-            Gfx.Text(g, Loc.T("ramp_hint"), Fonts.Ui(11), Theme.Muted, new RectangleF(0, 92, w, 16),
-                StringAlignment.Center, StringAlignment.Center, false);
             Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 10);
         }
 
