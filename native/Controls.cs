@@ -236,7 +236,7 @@ namespace PipetWarna
             Gfx.StrokeRound(g, Theme.Line, new RectangleF(tr.X + .5f, tr.Y + .5f, tr.Width - 1, tr.Height - 1), 20);
             float seg = (tr.Width - 8) / Names.Length;
             var ind = new RectangleF(tr.X + 4 + pos * seg, tr.Y + 4, seg, tr.Height - 8);
-            Color barFill = Util.Mix(accent, Color.White, Theme.Dark ? 0.32 : 0.12);
+            Color barFill = accent;
             Color barInk = Util.InkOn(barFill);
             using (var path = Util.Round(ind, 16))
             {

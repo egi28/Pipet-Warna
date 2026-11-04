@@ -96,7 +96,7 @@ namespace PipetWarna
             tint.Cur = cur;
             tone.Cur = cur;
             shade.Cur = cur;
-            tabs.Accent = acc;
+            tabs.Accent = cur;
             about.Accent = acc;
             actions.Save.Accent = acc;
             grid.Accent = acc;
