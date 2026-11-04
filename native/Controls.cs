@@ -240,9 +240,6 @@ namespace PipetWarna
             Color barInk = Util.InkOn(barFill);
             using (var path = Util.Round(ind, 16))
             {
-                using (var sh = new SolidBrush(Color.FromArgb(70, 0, 0, 0)))
-                using (var sp = Util.Round(new RectangleF(ind.X + 1, ind.Y + 2, ind.Width - 2, ind.Height), 16))
-                    g.FillPath(sh, sp);
                 using (var b = new SolidBrush(barFill)) g.FillPath(b, path);
             }
             Font f = Fonts.Semi(13);
@@ -811,12 +808,8 @@ namespace PipetWarna
                     new RectangleF(r.X - 4, 77, r.Width + 8, 14), StringAlignment.Center, StringAlignment.Center, false);
             }
             DrawRipples(g, Cell(rippleCell, w), 8, Util.InkOn(At(rippleCell)));
-            if (hot >= 0)
-                Gfx.Text(g, Util.Hex(At(hot)), Fonts.Mono(12, true), Theme.Fg, new RectangleF(0, 92, w, 16),
-                    StringAlignment.Center, StringAlignment.Center, false);
-            else
-                Gfx.Text(g, Loc.T("ramp_hint"), Fonts.Ui(11), Theme.Muted, new RectangleF(0, 92, w, 16),
-                    StringAlignment.Center, StringAlignment.Center, false);
+            Gfx.Text(g, Loc.T("ramp_hint"), Fonts.Ui(11), Theme.Muted, new RectangleF(0, 92, w, 16),
+                StringAlignment.Center, StringAlignment.Center, false);
             Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 14);
         }
 
