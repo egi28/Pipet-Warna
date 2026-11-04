@@ -323,6 +323,10 @@ namespace PipetWarna
 
         void DoPick()
         {
+            header.ResetAnim();
+            header.Refresh();
+            Application.DoEvents();
+            System.Threading.Thread.Sleep(24);
             Rectangle vs = SystemInformation.VirtualScreen;
             Bitmap bmp = null;
             try

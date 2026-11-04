@@ -44,6 +44,11 @@ namespace PipetWarna
         // Dipanggil tiap frame animasi; kembalikan true selama masih bergerak.
         protected virtual bool Step() { return false; }
 
+        protected void ClearRipples()
+        {
+            ripples.Clear();
+        }
+
         protected void Kick()
         {
             if (!anim.Enabled) anim.Start();
@@ -166,7 +171,7 @@ namespace PipetWarna
                 for (int pass = 0; pass < 2; pass++)
                 {
                     float s = DeviceDpi / 96f;
-                    int m = (int)Math.Round(16 * s), gap = (int)Math.Round(12 * s);
+                    int m = (int)Math.Round(16 * s), gap = (int)Math.Round(10 * s);
                     int w = Math.Max(10, ClientSize.Width - 2 * m);
                     int y = (int)Math.Round(TopPad * s);
                     int off = AutoScrollPosition.Y;
@@ -233,13 +238,13 @@ namespace PipetWarna
         {
             g.Clear(Theme.Bg);
             RectangleF tr = Track(w);
-            Gfx.FillRound(g, Theme.Panel, tr, 20);
-            Gfx.StrokeRound(g, Theme.Line, new RectangleF(tr.X + .5f, tr.Y + .5f, tr.Width - 1, tr.Height - 1), 20);
+            Gfx.FillRound(g, Theme.Panel, tr, 12);
+            Gfx.StrokeRound(g, Theme.Line, new RectangleF(tr.X + .5f, tr.Y + .5f, tr.Width - 1, tr.Height - 1), 12);
             float seg = (tr.Width - 8) / Names.Length;
             var ind = new RectangleF(tr.X + 4 + pos * seg, tr.Y + 4, seg, tr.Height - 8);
             Color barFill = accent;
             Color barInk = Util.InkOn(barFill);
-            using (var path = Util.Round(ind, 16))
+            using (var path = Util.Round(ind, 10))
             {
                 using (var b = new SolidBrush(barFill)) g.FillPath(b, path);
             }
@@ -259,7 +264,7 @@ namespace PipetWarna
                 if (hasBadge)
                 {
                     var br = new RectangleF(x0 + textW + 6, tr.Y + tr.Height / 2f - 8.5f, bw, 17);
-                    Gfx.FillRound(g, sel ? Color.FromArgb(60, barInk) : Theme.Panel2, br, 8.5f);
+                    Gfx.FillRound(g, sel ? Color.FromArgb(60, barInk) : Theme.Panel2, br, 6f);
                     Gfx.Text(g, bt, Fonts.Semi(10), sel ? barInk : Theme.Muted, br,
                         StringAlignment.Center, StringAlignment.Center, false);
                 }
@@ -311,6 +316,21 @@ namespace PipetWarna
         PointF mp;
         long burstT0 = -100000, themeT0 = -100000, pinT0 = -100000;
         public event Action PickClicked, PinClicked, ThemeClicked, LangClicked;
+
+        // Hentikan semua animasi sementara (dipakai sebelum layar ditangkap agar tidak "beku" di tengah gerak).
+        public void ResetAnim()
+        {
+            burstT0 = themeT0 = pinT0 = -100000;
+            down = false;
+            inside = false;
+            hot = 0;
+            tipHot = 0;
+            prox = pressT = pinT = themeT = langT = 0f;
+            tipPin = tipTheme = tipLang = 0f;
+            colFrom = colTo = shown = cur;
+            lead = follow = 1f;
+            ClearRipples();
+        }
 
         public override float LogicalHeight { get { return 156; } }
         public Color Cur
@@ -482,12 +502,12 @@ namespace PipetWarna
 
             RectangleF lr = LangRect();
             {
-                float rad = lr.Height / 2f;
+                float rad = 9f;
                 Gfx.FillRound(g, Color.FromArgb((int)(36 + 30 * langT), ink), lr, rad);
                 Gfx.StrokeRound(g, Color.FromArgb(70, ink), new RectangleF(lr.X + .5f, lr.Y + .5f, lr.Width - 1, lr.Height - 1), rad, 1f);
                 float pad = 3f, half = (lr.Width - pad * 2) / 2f;
                 var knob = new RectangleF(lr.X + pad + langPos * half, lr.Y + pad, half, lr.Height - pad * 2);
-                Gfx.FillRound(g, ink, knob, knob.Height / 2f);
+                Gfx.FillRound(g, ink, knob, 7f);
                 Font lf = Fonts.Bold(10);
                 Gfx.Text(g, "ID", lf, langPos < 0.5f ? cur : Color.FromArgb(215, ink),
                     new RectangleF(lr.X + pad, lr.Y, half, lr.Height), StringAlignment.Center, StringAlignment.Center, false);
@@ -578,8 +598,8 @@ namespace PipetWarna
             float x = Math.Max(6, Math.Min(w - bw - 6, anchor.X + anchor.Width / 2f - bw / 2f));
             float y = anchor.Bottom + 6 + (1f - t) * 4f;
             var r = new RectangleF(x, y, bw, bh);
-            Gfx.FillRound(g, Color.FromArgb((int)(60 * t), 0, 0, 0), new RectangleF(r.X, r.Y + 2, r.Width, r.Height), 8);
-            Gfx.FillRound(g, Color.FromArgb((int)(240 * t), 18, 20, 24), r, 8);
+            Gfx.FillRound(g, Color.FromArgb((int)(60 * t), 0, 0, 0), new RectangleF(r.X, r.Y + 2, r.Width, r.Height), 6);
+            Gfx.FillRound(g, Color.FromArgb((int)(240 * t), 18, 20, 24), r, 6);
             Gfx.Text(g, text, f, Color.FromArgb((int)(255 * t), 255, 255, 255), r,
                 StringAlignment.Center, StringAlignment.Center, false);
         }
@@ -688,13 +708,13 @@ namespace PipetWarna
 
         protected override void Draw(Graphics g, float w, float h)
         {
-            Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 12);
+            Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 10);
             for (int i = 0; i < rows.Count; i++)
             {
                 float y = i * RowH;
                 if (hot == i)
                 {
-                    Gfx.FillRound(g, Theme.Panel2, new RectangleF(4, y + 3, w - 8, RowH - 6), 8);
+                    Gfx.FillRound(g, Theme.Panel2, new RectangleF(4, y + 3, w - 8, RowH - 6), 6);
                     Gfx.FillRound(g, accent, new RectangleF(4, y + 10, 3, RowH - 20), 1.5f);
                 }
                 if (i > 0)
@@ -712,8 +732,8 @@ namespace PipetWarna
                 Gfx.Text(g, fl ? Loc.T("copied") : rows[i].Value, Fonts.Mono(13), fl ? accent : Theme.Fg,
                     new RectangleF(108, y, w - 124, RowH));
             }
-            DrawRipples(g, new RectangleF(4, rippleRow * RowH + 3, w - 8, RowH - 6), 8, accent);
-            Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 12);
+            DrawRipples(g, new RectangleF(4, rippleRow * RowH + 3, w - 8, RowH - 6), 6, accent);
+            Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 10);
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -770,8 +790,8 @@ namespace PipetWarna
 
         void DrawBox(Graphics g, RectangleF r, Color bg)
         {
-            Gfx.FillRound(g, bg, r, 12);
-            Gfx.StrokeRound(g, Theme.Line, new RectangleF(r.X + .5f, r.Y + .5f, r.Width - 1, r.Height - 1), 12);
+            Gfx.FillRound(g, bg, r, 10);
+            Gfx.StrokeRound(g, Theme.Line, new RectangleF(r.X + .5f, r.Y + .5f, r.Width - 1, r.Height - 1), 10);
             Gfx.Text(g, "Aa", Fonts.Bold(24), cur, new RectangleF(r.X + 14, r.Y, 52, r.Height));
             double ratio = Util.Contrast(cur, bg);
             Color ink = Util.InkOn(bg);
@@ -812,7 +832,7 @@ namespace PipetWarna
 
         protected override void Draw(Graphics g, float w, float h)
         {
-            Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 14);
+            Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 10);
             Gfx.Text(g, title, Fonts.Bold(14), Theme.Fg, new RectangleF(14, 8, 90, 24));
             Gfx.Text(g, Loc.T(subtitle), Fonts.Ui(12), Theme.Muted, new RectangleF(w - 194, 8, 180, 24),
                 StringAlignment.Far, StringAlignment.Center);
@@ -823,16 +843,16 @@ namespace PipetWarna
                 bool on = hot == i;
                 if (on) r = new RectangleF(r.X, r.Y - 3, r.Width, r.Height + 3);
                 if (on)
-                    Gfx.FillRound(g, Color.FromArgb(70, 0, 0, 0), new RectangleF(r.X + 1, r.Y + 3, r.Width - 2, r.Height), 8);
-                Gfx.FillRound(g, c, r, 8);
-                Gfx.StrokeRound(g, Color.FromArgb(48, 0, 0, 0), r, 8, 1f);
+                    Gfx.FillRound(g, Color.FromArgb(70, 0, 0, 0), new RectangleF(r.X + 1, r.Y + 3, r.Width - 2, r.Height), 6);
+                Gfx.FillRound(g, c, r, 6);
+                Gfx.StrokeRound(g, Color.FromArgb(48, 0, 0, 0), r, 6, 1f);
                 Gfx.Text(g, ((i + 1) * 10).ToString(), Fonts.Ui(10), on ? Theme.Fg : Theme.Muted,
                     new RectangleF(r.X - 4, 77, r.Width + 8, 14), StringAlignment.Center, StringAlignment.Center, false);
             }
-            DrawRipples(g, Cell(rippleCell, w), 8, Util.InkOn(At(rippleCell)));
+            DrawRipples(g, Cell(rippleCell, w), 6, Util.InkOn(At(rippleCell)));
             Gfx.Text(g, Loc.T("ramp_hint"), Fonts.Ui(11), Theme.Muted, new RectangleF(0, 92, w, 16),
                 StringAlignment.Center, StringAlignment.Center, false);
-            Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 14);
+            Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 10);
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -996,7 +1016,7 @@ namespace PipetWarna
     {
         const int Cols = 3;
         const float Pad = 9;
-        const float CellH = 64, BtnH = 28, BtnGap = 6, CardPad = 6, GapX = 10, GapY = 10;
+        const float CellH = 64, BtnH = 28, BtnGap = 5, CardPad = 5, GapX = 8, GapY = 8;
         const float CardH = CardPad * 2 + CellH + BtnGap + BtnH;
         List<string> items = new List<string>();
         string currentHex = "", popHex = "";
@@ -1107,12 +1127,12 @@ namespace PipetWarna
         {
             if (items.Count == 0)
             {
-                Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 12);
+                Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 10);
                 Gfx.Text(g, Loc.T("empty_1"), Fonts.Semi(14), Theme.Fg,
                     new RectangleF(0, h / 2 - 22, w, 24), StringAlignment.Center, StringAlignment.Center);
                 Gfx.Text(g, Loc.T("empty_2"), Fonts.Ui(12), Theme.Muted,
                     new RectangleF(0, h / 2 + 2, w, 22), StringAlignment.Center, StringAlignment.Center);
-                Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 12);
+                Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 10);
                 return;
             }
             EnsureArrays();
@@ -1153,11 +1173,11 @@ namespace PipetWarna
                 g.ScaleTransform(sc, sc);
                 g.TranslateTransform(-cx, -cy);
                 if (ht > 0.02f)
-                    Gfx.FillRound(g, Color.FromArgb((int)(60 * ht), 0, 0, 0), new RectangleF(card.X + 3, card.Y + 6, card.Width - 6, card.Height), 14);
-                Gfx.FillRound(g, Theme.Panel, card, 14);
-                Gfx.StrokeRound(g, Theme.Line, new RectangleF(card.X + .5f, card.Y + .5f, card.Width - 1, card.Height - 1), 14, 1f);
-                Gfx.FillRound(g, c, r, 10);
-                Gfx.StrokeRound(g, Color.FromArgb(40, 0, 0, 0), r, 10, 1f);
+                    Gfx.FillRound(g, Color.FromArgb((int)(60 * ht), 0, 0, 0), new RectangleF(card.X + 3, card.Y + 6, card.Width - 6, card.Height), 10);
+                Gfx.FillRound(g, Theme.Panel, card, 10);
+                Gfx.StrokeRound(g, Theme.Line, new RectangleF(card.X + .5f, card.Y + .5f, card.Width - 1, card.Height - 1), 10, 1f);
+                Gfx.FillRound(g, c, r, 7);
+                Gfx.StrokeRound(g, Color.FromArgb(40, 0, 0, 0), r, 7, 1f);
                 bool isCur = string.Equals(items[i], currentHex, StringComparison.OrdinalIgnoreCase);
                 Color ink = Util.InkOn(c);
                 Gfx.Text(g, items[i], Fonts.Mono(10, isCur), ink,
@@ -1179,10 +1199,10 @@ namespace PipetWarna
                 g.TranslateTransform(bx, by);
                 g.ScaleTransform(bsc, bsc);
                 g.TranslateTransform(-bx, -by);
-                Gfx.FillRound(g, Theme.Panel2, br, 11);
+                Gfx.FillRound(g, Theme.Panel2, br, 8);
                 if (bt > 0.01f)
-                    Gfx.FillRound(g, Color.FromArgb((int)((Theme.Dark ? 80 : 56) * bt), accent), br, 11);
-                Gfx.StrokeRound(g, Util.Mix(Theme.Line, accent, bt), new RectangleF(br.X + .5f, br.Y + .5f, br.Width - 1, br.Height - 1), 11, 1f + 0.5f * bt);
+                    Gfx.FillRound(g, Color.FromArgb((int)((Theme.Dark ? 80 : 56) * bt), accent), br, 8);
+                Gfx.StrokeRound(g, Util.Mix(Theme.Line, accent, bt), new RectangleF(br.X + .5f, br.Y + .5f, br.Width - 1, br.Height - 1), 8, 1f + 0.5f * bt);
                 float total = 14 + 6 + stw;
                 float ix = br.X + (br.Width - total) / 2f, icy = br.Y + br.Height / 2f;
                 float bob = (float)Math.Sin(now / 130.0) * 1.7f * bt;
@@ -1204,8 +1224,8 @@ namespace PipetWarna
             Color rc;
             if (rippleCell < items.Count && Util.TryParseHex(items[rippleCell], out rc))
             {
-                if (rippleBtn) DrawRipples(g, BtnRect(rippleCell, w), 11, accent);
-                else DrawRipples(g, Cell(rippleCell, w), 12, Util.InkOn(rc));
+                if (rippleBtn) DrawRipples(g, BtnRect(rippleCell, w), 8, accent);
+                else DrawRipples(g, Cell(rippleCell, w), 7, Util.InkOn(rc));
             }
         }
 
@@ -1349,7 +1369,7 @@ namespace PipetWarna
 
         protected override void Draw(Graphics g, float w, float h)
         {
-            Gfx.FillRound(g, Field, new RectangleF(0, 0, w, h), 12);
+            Gfx.FillRound(g, Field, new RectangleF(0, 0, w, h), 10);
             Gfx.StrokeRound(g, tb.Focused ? accent : Theme.Line,
                 new RectangleF(0.5f, 0.5f, w - 1, h - 1), 12, tb.Focused ? 2f : 1f);
             Gfx.Text(g, "#", Fonts.Mono(15, true), Theme.Muted, new RectangleF(14, 0, 20, h));
@@ -1384,7 +1404,7 @@ namespace PipetWarna
             t0 = clk.ElapsedMilliseconds;
             Kick();
             if (Region != null) Region.Dispose();
-            using (var p = Util.Round(new RectangleF(0, 0, w, h), h / 2f))
+            using (var p = Util.Round(new RectangleF(0, 0, w, h), 10f))
                 Region = new Region(p);
             Visible = true;
             BringToFront();
@@ -1403,7 +1423,7 @@ namespace PipetWarna
 
         protected override void Draw(Graphics g, float w, float h)
         {
-            Gfx.FillRound(g, Theme.Fg, new RectangleF(0, 0, w, h), h / 2);
+            Gfx.FillRound(g, Theme.Fg, new RectangleF(0, 0, w, h), 10);
             Gfx.Text(g, text, Fonts.Semi(13), Theme.Bg, new RectangleF(0, 0, w, h),
                 StringAlignment.Center, StringAlignment.Center, false);
         }
@@ -1437,7 +1457,7 @@ namespace PipetWarna
 
         protected override void Draw(Graphics g, float w, float h)
         {
-            float rad = (h - 10) / 2f;
+            float rad = 10f;
             float act = Math.Max(hov, prox);
             float sc = 1f + 0.02f * hov + 0.025f * prox - 0.035f * press;
             GraphicsState st = g.Save();
@@ -1606,8 +1626,8 @@ namespace PipetWarna
 
         protected override void Draw(Graphics g, float w, float h)
         {
-            Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 16);
-            Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 16);
+            Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 12);
+            Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 12);
             Gfx.Text(g, Loc.T("about_1"), Fonts.Bold(28), Theme.Fg, new RectangleF(0, 34, w, 44),
                 StringAlignment.Center, StringAlignment.Center, false);
             Gfx.Text(g, Loc.T("about_2"), Fonts.Semi(18), accent, new RectangleF(0, 80, w, 30),
