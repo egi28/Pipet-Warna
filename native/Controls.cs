@@ -996,7 +996,8 @@ namespace PipetWarna
     {
         const int Cols = 3;
         const float Pad = 9;
-        const float CellH = 70, BtnH = 30, BtnGap = 8, GapX = 12, GapY = 18;
+        const float CellH = 64, BtnH = 28, BtnGap = 6, CardPad = 6, GapX = 10, GapY = 10;
+        const float CardH = CardPad * 2 + CellH + BtnGap + BtnH;
         List<string> items = new List<string>();
         string currentHex = "", popHex = "";
         Color accent = Color.Gray;
@@ -1046,27 +1047,32 @@ namespace PipetWarna
             {
                 if (items.Count == 0) return 120;
                 int rows = (items.Count + Cols - 1) / Cols;
-                return rows * (CellH + BtnGap + BtnH + GapY) - GapY + 2 * Pad;
+                return rows * (CardH + GapY) - GapY + 2 * Pad;
             }
+        }
+
+        RectangleF Card(int i, float w)
+        {
+            float cw = (w - 2 * Pad - GapX * (Cols - 1)) / Cols;
+            int row = i / Cols, col = i % Cols;
+            return new RectangleF(Pad + col * (cw + GapX), Pad + row * (CardH + GapY), cw, CardH);
         }
 
         RectangleF Cell(int i, float w)
         {
-            float cw = (w - 2 * Pad - GapX * (Cols - 1)) / Cols;
-            int row = i / Cols, col = i % Cols;
-            return new RectangleF(Pad + col * (cw + GapX), Pad + row * (CellH + BtnGap + BtnH + GapY), cw, CellH);
+            RectangleF k = Card(i, w);
+            return new RectangleF(k.X + CardPad, k.Y + CardPad, k.Width - 2 * CardPad, CellH);
         }
 
         RectangleF BtnRect(int i, float w)
         {
-            RectangleF c = Cell(i, w);
-            return new RectangleF(c.X, c.Bottom + BtnGap, c.Width, BtnH);
+            RectangleF k = Cell(i, w);
+            return new RectangleF(k.X, k.Bottom + BtnGap, k.Width, BtnH);
         }
 
         RectangleF Full(int i, float w)
         {
-            RectangleF c = Cell(i, w);
-            return new RectangleF(c.X, c.Y, c.Width, CellH + BtnGap + BtnH);
+            return Card(i, w);
         }
 
         static RectangleF DelRect(RectangleF r)
@@ -1137,18 +1143,21 @@ namespace PipetWarna
                     g.TranslateTransform(-fx, -fy);
                 }
 
-                // kotak warna: terangkat + membesar saat kursor mendekat
+                // kartu: terangkat + membesar saat kursor mendekat
                 float ht = hoverT[i];
+                RectangleF card = Full(i, w);
                 GraphicsState inner = g.Save();
-                float cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f;
-                float sc = 1f + 0.05f * ht;
-                g.TranslateTransform(cx, cy - 3f * ht);
+                float cx = card.X + card.Width / 2f, cy = card.Y + card.Height / 2f;
+                float sc = 1f + 0.035f * ht;
+                g.TranslateTransform(cx, cy - 2.5f * ht);
                 g.ScaleTransform(sc, sc);
                 g.TranslateTransform(-cx, -cy);
                 if (ht > 0.02f)
-                    Gfx.FillRound(g, Color.FromArgb((int)(64 * ht), 0, 0, 0), new RectangleF(r.X + 3, r.Y + 6, r.Width - 6, r.Height), 12);
-                Gfx.FillRound(g, c, r, 12);
-                Gfx.StrokeRound(g, Color.FromArgb(46, 0, 0, 0), r, 12, 1f);
+                    Gfx.FillRound(g, Color.FromArgb((int)(60 * ht), 0, 0, 0), new RectangleF(card.X + 3, card.Y + 6, card.Width - 6, card.Height), 14);
+                Gfx.FillRound(g, Theme.Panel, card, 14);
+                Gfx.StrokeRound(g, Theme.Line, new RectangleF(card.X + .5f, card.Y + .5f, card.Width - 1, card.Height - 1), 14, 1f);
+                Gfx.FillRound(g, c, r, 10);
+                Gfx.StrokeRound(g, Color.FromArgb(40, 0, 0, 0), r, 10, 1f);
                 bool isCur = string.Equals(items[i], currentHex, StringComparison.OrdinalIgnoreCase);
                 Color ink = Util.InkOn(c);
                 Gfx.Text(g, items[i], Fonts.Mono(10, isCur), ink,
@@ -1160,7 +1169,6 @@ namespace PipetWarna
                         g.FillEllipse(b, d);
                     Gfx.Text(g, "×", Fonts.Semi(14), ink, d, StringAlignment.Center, StringAlignment.Center, false);
                 }
-                g.Restore(inner);
 
                 // tombol Simpan: isi menyala, ikon bergoyang, menekan saat diklik
                 RectangleF br = BtnRect(i, w);
@@ -1171,7 +1179,7 @@ namespace PipetWarna
                 g.TranslateTransform(bx, by);
                 g.ScaleTransform(bsc, bsc);
                 g.TranslateTransform(-bx, -by);
-                Gfx.FillRound(g, Theme.Panel, br, 11);
+                Gfx.FillRound(g, Theme.Panel2, br, 11);
                 if (bt > 0.01f)
                     Gfx.FillRound(g, Color.FromArgb((int)((Theme.Dark ? 80 : 56) * bt), accent), br, 11);
                 Gfx.StrokeRound(g, Util.Mix(Theme.Line, accent, bt), new RectangleF(br.X + .5f, br.Y + .5f, br.Width - 1, br.Height - 1), 11, 1f + 0.5f * bt);
@@ -1190,6 +1198,7 @@ namespace PipetWarna
                 Gfx.Text(g, saveText, bf, Theme.Fg, new RectangleF(ix + 21, br.Y, stw + 6, br.Height),
                     StringAlignment.Near, StringAlignment.Center, false);
                 g.Restore(bs);
+                g.Restore(inner);
                 g.Restore(outer);
             }
             Color rc;
@@ -1206,7 +1215,7 @@ namespace PipetWarna
             for (int i = 0; i < items.Count; i++)
             {
                 RectangleF f = Full(i, w);
-                f.Inflate(5, 4);
+                f.Inflate(3, 3);
                 if (f.Contains(p)) return i;
             }
             return -1;
