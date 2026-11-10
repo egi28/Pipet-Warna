@@ -32,6 +32,62 @@ namespace PipetWarna
         [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string name);
         [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
+        [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+        [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+        [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr dc, int x, int y);
+        [DllImport("user32.dll")] static extern bool SetSystemCursor(IntPtr cur, uint id);
+        [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d);
+        [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
+        [DllImport("user32.dll")] static extern bool GetIconInfo(IntPtr icon, out ICONINFO info);
+        [DllImport("user32.dll")] static extern IntPtr CreateIconIndirect(ref ICONINFO info);
+        [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct ICONINFO { public bool fIcon; public int xHotspot, yHotspot; public IntPtr hbmMask, hbmColor; }
+
+        bool cursorSwapped;
+
+        // Ganti kursor sistem dengan ikon pipet (ujung pipet = titik ambil warna).
+        static IntPtr MakePipetCursor()
+        {
+            using (var bmp = new Bitmap(56, 56, PixelFormat.Format32bppArgb))
+            {
+                using (Graphics g = Graphics.FromImage(bmp))
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    Icons.Pipette(g, 12, 44, 0.9f, Color.White, Color.Black, 1.6f);
+                }
+                IntPtr hIcon = bmp.GetHicon();
+                ICONINFO ii;
+                if (!GetIconInfo(hIcon, out ii)) return hIcon;
+                ii.fIcon = false; ii.xHotspot = 12; ii.yHotspot = 44;
+                IntPtr cur = CreateIconIndirect(ref ii);
+                DeleteObject(ii.hbmMask); DeleteObject(ii.hbmColor);
+                DestroyIcon(hIcon);
+                return cur;
+            }
+        }
+
+        void SwapCursors()
+        {
+            try
+            {
+                foreach (uint id in new uint[] { 32512, 32513, 32649, 32515, 32650 }) // arrow, ibeam, hand, cross, appstarting
+                {
+                    IntPtr c = MakePipetCursor();
+                    if (c != IntPtr.Zero) SetSystemCursor(c, id);
+                }
+                cursorSwapped = true;
+            }
+            catch (Exception) { }
+        }
+
+        void RestoreCursors()
+        {
+            if (!cursorSwapped) return;
+            cursorSwapped = false;
+            try { SystemParametersInfo(0x57, 0, IntPtr.Zero, 0); } catch (Exception) { }
+        }
 
         readonly HookProc hookProc;
         IntPtr hook = IntPtr.Zero;
@@ -41,8 +97,8 @@ namespace PipetWarna
         readonly Timer tick = new Timer { Interval = 15 };
         Point cur;
         Color col = Color.Black;
-        readonly bool[] keyDown = new bool[6];
-        static readonly int[] Vk = { 0x1B, 0x0D, 0x20, 0x25, 0x27, 0x26 };
+        readonly bool[] keyDown = new bool[8];
+        static readonly int[] Vk = { 0x1B, 0x0D, 0x20, 0x25, 0x27, 0x26, 0x01, 0x02 };
         int armed = 4; // abaikan beberapa tick pertama agar klik pembuka tidak langsung memilih
 
         public Color Result;
@@ -85,6 +141,7 @@ namespace PipetWarna
             }
             catch (Exception) { hook = IntPtr.Zero; }
             for (int i = 0; i < keyDown.Length; i++) keyDown[i] = (GetAsyncKeyState(Vk[i]) & 0x8000) != 0;
+            SwapCursors();
             UpdateRegion();
             Step();
             tick.Start();
@@ -93,6 +150,7 @@ namespace PipetWarna
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             tick.Stop();
+            RestoreCursors();
             if (hook != IntPtr.Zero) { UnhookWindowsHookEx(hook); hook = IntPtr.Zero; }
             grab.Dispose();
             base.OnFormClosed(e);
@@ -130,6 +188,7 @@ namespace PipetWarna
             if (IsDisposed) return;
             bool esc = KeyPressed(0), enter = KeyPressed(1), space = KeyPressed(2);
             bool left = KeyPressed(3), right = KeyPressed(4), up = KeyPressed(5);
+            bool lbtn = KeyPressed(6), rbtn = KeyPressed(7);
             // tombol bawah dibaca terpisah agar array tetap kecil
             bool down = (GetAsyncKeyState(0x28) & 0x8000) != 0;
             bool shift = (GetAsyncKeyState(0x10) & 0x8000) != 0;
@@ -147,8 +206,8 @@ namespace PipetWarna
             if (armed > 0) { armed--; reqPick = false; reqCancel = false; }
             else
             {
-                if (reqCancel || esc) { Close(); return; }
-                if (reqPick || enter || space) { Pick(p); return; }
+                if (reqCancel || rbtn || esc) { Close(); return; }
+                if (reqPick || lbtn || enter || space) { Pick(p); return; }
             }
 
             Sample(p);
@@ -171,6 +230,32 @@ namespace PipetWarna
                         CopyPixelOperation.SourceCopy | CopyPixelOperation.CaptureBlt);
                 Color c = grab.GetPixel(half, half);
                 col = Color.FromArgb(255, c.R, c.G, c.B);
+            }
+            catch (Exception ex)
+            {
+                LogOnce(ex);
+                // cadangan: ambil satu piksel di bawah kursor lewat GDI
+                try
+                {
+                    IntPtr dc = GetDC(IntPtr.Zero);
+                    uint v = GetPixel(dc, p.X, p.Y);
+                    ReleaseDC(IntPtr.Zero, dc);
+                    if (v != 0xFFFFFFFF) col = Color.FromArgb((int)(v & 0xFF), (int)((v >> 8) & 0xFF), (int)((v >> 16) & 0xFF));
+                }
+                catch (Exception) { }
+            }
+        }
+
+        bool logged;
+        void LogOnce(Exception ex)
+        {
+            if (logged) return;
+            logged = true;
+            try
+            {
+                string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PipetWarna");
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "picker-error.txt"), ex.ToString());
             }
             catch (Exception) { }
         }

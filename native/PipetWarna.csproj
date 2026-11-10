@@ -13,7 +13,7 @@
     <Optimize>true</Optimize>
     <DebugType>none</DebugType>
     <Product>Pipet Warna</Product>
-    <Version>2.25.0</Version>
+    <Version>2.26.0</Version>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
