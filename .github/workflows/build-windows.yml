@@ -18,5 +18,5 @@ jobs:
         run: Get-ChildItem out | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         with:
-          name: Pipet-Warna-Windows-v2.24
+          name: Pipet-Warna-Windows-v2.25
           path: out/Pipet-Warna.exe

@@ -1,31 +1,55 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Drawing.Text;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace PipetWarna
 {
-    // Lapisan layar penuh: menampilkan tangkapan layar beku + ikon pipet + kaca pembesar.
+    // Pipet layar MODE LANGSUNG: layar di belakang tidak dibekukan (video tetap berjalan).
+    // Hanya kartu kecil (kaca pembesar + kode warna) yang mengikuti kursor; klik ditangkap
+    // lewat hook mouse sehingga tidak sampai ke aplikasi di bawahnya.
     class PickerForm : Form
     {
         const int LoupeSize = 121;   // 11 sel x 11 px
         const int Cells = 11;
+        const int Pad = 8;
         const int BoxW = 156;
-        const int BoxH = LoupeSize + 8 + 46 + 6 + 20;
+        const int CardW = BoxW + Pad * 2;
+        const int CardH = LoupeSize + 8 + 46 + 6 + 20 + Pad * 2;
+        const int Offset = 26;
 
-        readonly Bitmap shot;
-        readonly Rectangle vs;
+        const int WH_MOUSE_LL = 14;
+        const int WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205;
+
+        delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern IntPtr SetWindowsHookEx(int id, HookProc fn, IntPtr mod, uint thread);
+        [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr h);
+        [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string name);
+        [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
+
+        readonly HookProc hookProc;
+        IntPtr hook = IntPtr.Zero;
+        volatile bool reqPick, reqCancel;
+
+        readonly Bitmap grab = new Bitmap(Cells, Cells, PixelFormat.Format32bppArgb);
+        readonly Timer tick = new Timer { Interval = 15 };
         Point cur;
-        bool cursorHidden;
+        Color col = Color.Black;
+        readonly bool[] keyDown = new bool[6];
+        static readonly int[] Vk = { 0x1B, 0x0D, 0x20, 0x25, 0x27, 0x26 };
+        int armed = 4; // abaikan beberapa tick pertama agar klik pembuka tidak langsung memilih
 
         public Color Result;
         public bool Picked;
 
-        public PickerForm(Bitmap shot, Rectangle vs)
+        public PickerForm()
         {
-            this.shot = shot;
-            this.vs = vs;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
                      ControlStyles.UserPaint, true);
             AutoScaleMode = AutoScaleMode.None;
@@ -33,182 +57,187 @@ namespace PipetWarna
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
             TopMost = true;
-            BackColor = Color.Black;
-            Bounds = vs;
-            Point p = Cursor.Position;
-            cur = Clamp(new Point(p.X - vs.X, p.Y - vs.Y));
+            BackColor = Color.FromArgb(16, 18, 20);
+            Size = new Size(CardW, CardH);
+            hookProc = OnHook;
+            tick.Tick += (s, e) => Step();
         }
+
+        protected override bool ShowWithoutActivation { get { return true; } }
 
         protected override CreateParams CreateParams
         {
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.ExStyle |= 0x80; // WS_EX_TOOLWINDOW
+                cp.ExStyle |= 0x80 | 0x08000000; // TOOLWINDOW | NOACTIVATE
                 return cp;
             }
-        }
-
-        protected override void OnLoad(EventArgs e)
-        {
-            base.OnLoad(e);
-            Location = vs.Location;
-            Size = vs.Size;
         }
 
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            Location = vs.Location;
-            Size = vs.Size;
-            Activate();
-            Cursor.Hide();
-            cursorHidden = true;
-            Invalidate();
+            try
+            {
+                using (var p = Process.GetCurrentProcess())
+                    hook = SetWindowsHookEx(WH_MOUSE_LL, hookProc, GetModuleHandle(p.MainModule.ModuleName), 0);
+            }
+            catch (Exception) { hook = IntPtr.Zero; }
+            for (int i = 0; i < keyDown.Length; i++) keyDown[i] = (GetAsyncKeyState(Vk[i]) & 0x8000) != 0;
+            UpdateRegion();
+            Step();
+            tick.Start();
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            if (cursorHidden) { Cursor.Show(); cursorHidden = false; }
+            tick.Stop();
+            if (hook != IntPtr.Zero) { UnhookWindowsHookEx(hook); hook = IntPtr.Zero; }
+            grab.Dispose();
             base.OnFormClosed(e);
         }
 
-        Point Clamp(Point p)
+        void UpdateRegion()
         {
-            return new Point(Math.Max(0, Math.Min(shot.Width - 1, p.X)),
-                             Math.Max(0, Math.Min(shot.Height - 1, p.Y)));
+            using (var gp = Util.Round(new RectangleF(0, 0, CardW, CardH), 14))
+                Region = new Region(gp);
         }
 
-        Point BoxPos(Point p)
+        // Tangkap klik kiri/kanan agar tidak sampai ke video / aplikasi di bawahnya.
+        IntPtr OnHook(int code, IntPtr wParam, IntPtr lParam)
         {
-            int x = p.X + 12, y = p.Y + 12;
-            if (x + BoxW > shot.Width) x = p.X - 12 - BoxW;
-            if (y + BoxH > shot.Height) y = p.Y - 36 - BoxH;
-            return new Point(Math.Max(0, x), Math.Max(0, y));
+            if (code >= 0)
+            {
+                int m = wParam.ToInt32();
+                if (m == WM_LBUTTONDOWN) { reqPick = true; return (IntPtr)1; }
+                if (m == WM_RBUTTONDOWN) { reqCancel = true; return (IntPtr)1; }
+                if (m == WM_LBUTTONUP || m == WM_RBUTTONUP) return (IntPtr)1;
+            }
+            return CallNextHookEx(hook, code, wParam, lParam);
         }
 
-        Rectangle Dirty(Point p)
+        bool KeyPressed(int i)
         {
-            Point b = BoxPos(p);
-            Rectangle r = Rectangle.Union(new Rectangle(b.X, b.Y, BoxW, BoxH),
-                new Rectangle(p.X - 12, p.Y - 44, 54, 56));
-            r.Inflate(8, 8);
-            return r;
+            bool d = (GetAsyncKeyState(Vk[i]) & 0x8000) != 0;
+            bool hit = d && !keyDown[i];
+            keyDown[i] = d;
+            return hit;
         }
 
-        void MoveTo(Point p)
+        void Step()
         {
-            p = Clamp(p);
-            if (p == cur) return;
-            Invalidate(Dirty(cur));
-            cur = p;
-            Invalidate(Dirty(cur));
+            if (IsDisposed) return;
+            bool esc = KeyPressed(0), enter = KeyPressed(1), space = KeyPressed(2);
+            bool left = KeyPressed(3), right = KeyPressed(4), up = KeyPressed(5);
+            // tombol bawah dibaca terpisah agar array tetap kecil
+            bool down = (GetAsyncKeyState(0x28) & 0x8000) != 0;
+            bool shift = (GetAsyncKeyState(0x10) & 0x8000) != 0;
+            int st = shift ? 10 : 1;
+
+            Point p = Cursor.Position;
+            int dx = 0, dy = 0;
+            if (left) dx -= st;
+            if (right) dx += st;
+            if (up) dy -= st;
+            if (down && !downPrev) dy += st;
+            downPrev = down;
+            if (dx != 0 || dy != 0) { p = new Point(p.X + dx, p.Y + dy); Cursor.Position = p; }
+
+            if (armed > 0) { armed--; reqPick = false; reqCancel = false; }
+            else
+            {
+                if (reqCancel || esc) { Close(); return; }
+                if (reqPick || enter || space) { Pick(p); return; }
+            }
+
+            Sample(p);
+            if (p != cur || true)
+            {
+                cur = p;
+                Place(p);
+                Invalidate();
+            }
+        }
+        bool downPrev;
+
+        void Sample(Point p)
+        {
+            int half = Cells / 2;
+            try
+            {
+                using (Graphics g = Graphics.FromImage(grab))
+                    g.CopyFromScreen(p.X - half, p.Y - half, 0, 0, new Size(Cells, Cells),
+                        CopyPixelOperation.SourceCopy | CopyPixelOperation.CaptureBlt);
+                Color c = grab.GetPixel(half, half);
+                col = Color.FromArgb(255, c.R, c.G, c.B);
+            }
+            catch (Exception) { }
         }
 
-        protected override void OnMouseMove(MouseEventArgs e)
+        void Place(Point p)
         {
-            base.OnMouseMove(e);
-            MoveTo(e.Location);
+            Rectangle wa = Screen.FromPoint(p).Bounds;
+            int x = p.X + Offset, y = p.Y + Offset;
+            if (x + CardW > wa.Right) x = p.X - Offset - CardW;
+            if (y + CardH > wa.Bottom) y = p.Y - Offset - CardH;
+            x = Math.Max(wa.Left, x);
+            y = Math.Max(wa.Top, y);
+            if (Location.X != x || Location.Y != y) Location = new Point(x, y);
         }
 
-        protected override void OnMouseDown(MouseEventArgs e)
+        void Pick(Point p)
         {
-            base.OnMouseDown(e);
-            if (e.Button == MouseButtons.Left) Pick();
-            else Close();
-        }
-
-        void Pick()
-        {
-            Point p = Clamp(cur);
-            Color c = shot.GetPixel(p.X, p.Y);
-            Result = Color.FromArgb(255, c.R, c.G, c.B);
+            Sample(p);
+            Result = col;
             Picked = true;
             Close();
-        }
-
-        void Nudge(int dx, int dy)
-        {
-            Point p = Cursor.Position;
-            Cursor.Position = new Point(p.X + dx, p.Y + dy);
-            MoveTo(new Point(cur.X + dx, cur.Y + dy));
-        }
-
-        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
-        {
-            int step = (keyData & Keys.Shift) != 0 ? 10 : 1;
-            switch (keyData & Keys.KeyCode)
-            {
-                case Keys.Escape: Close(); return true;
-                case Keys.Enter:
-                case Keys.Space: Pick(); return true;
-                case Keys.Left: Nudge(-step, 0); return true;
-                case Keys.Right: Nudge(step, 0); return true;
-                case Keys.Up: Nudge(0, -step); return true;
-                case Keys.Down: Nudge(0, step); return true;
-            }
-            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            Rectangle clip = Rectangle.Intersect(e.ClipRectangle, new Rectangle(0, 0, shot.Width, shot.Height));
-            if (clip.Width <= 0 || clip.Height <= 0) return;
-            g.CompositingMode = CompositingMode.SourceCopy;
-            g.DrawImage(shot, clip, clip, GraphicsUnit.Pixel);
-            g.CompositingMode = CompositingMode.SourceOver;
-            DrawOverlay(g);
-        }
-
-        void DrawOverlay(Graphics g)
-        {
-            Point p = Clamp(cur);
-            Color c = shot.GetPixel(p.X, p.Y);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            g.Clear(Color.FromArgb(16, 18, 20));
+            using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 1f))
+            using (var gp = Util.Round(new RectangleF(0.5f, 0.5f, CardW - 1, CardH - 1), 14))
+                g.DrawPath(pen, gp);
 
-            Icons.Pipette(g, p.X, p.Y, 0.9f, Color.White, Color.Black, 1.6f);
+            int ox = Pad, oy = Pad;
+            var lr = new Rectangle(ox + (BoxW - LoupeSize) / 2, oy, LoupeSize, LoupeSize);
 
-            Point b = BoxPos(cur);
-            var lr = new Rectangle(b.X, b.Y, LoupeSize, LoupeSize);
-
-            GraphicsState st = g.Save();
+            GraphicsState s0 = g.Save();
             using (var path = new GraphicsPath())
             {
                 path.AddEllipse(lr);
                 g.SetClip(path, CombineMode.Replace);
-                g.FillRectangle(Brushes.Black, lr);
                 g.InterpolationMode = InterpolationMode.NearestNeighbor;
                 g.PixelOffsetMode = PixelOffsetMode.Half;
-                int half = Cells / 2;
-                g.DrawImage(shot, lr, p.X - half, p.Y - half, Cells, Cells, GraphicsUnit.Pixel);
+                g.DrawImage(grab, lr, 0, 0, Cells, Cells, GraphicsUnit.Pixel);
             }
-            g.Restore(st);
+            g.Restore(s0);
 
             int cell = LoupeSize / Cells;
-            var center = new Rectangle(lr.X + half(Cells) * cell, lr.Y + half(Cells) * cell, cell, cell);
+            var center = new Rectangle(lr.X + (Cells / 2) * cell, lr.Y + (Cells / 2) * cell, cell, cell);
             using (var pen = new Pen(Color.Black, 3f)) g.DrawRectangle(pen, center);
             using (var pen = new Pen(Color.White, 1.5f)) g.DrawRectangle(pen, center);
             using (var pen = new Pen(Color.Black, 4f)) g.DrawEllipse(pen, lr);
             using (var pen = new Pen(Color.White, 2f)) g.DrawEllipse(pen, lr);
 
-            var info = new RectangleF(b.X, b.Y + LoupeSize + 8, BoxW, 46);
-            Gfx.FillRound(g, Color.FromArgb(235, 16, 18, 20), info, 10);
-            Gfx.FillRound(g, c, new RectangleF(info.X + 8, info.Y + 8, 30, 30), 6);
+            var info = new RectangleF(ox, oy + LoupeSize + 8, BoxW, 46);
+            Gfx.FillRound(g, Color.FromArgb(34, 38, 42), info, 10);
+            Gfx.FillRound(g, col, new RectangleF(info.X + 8, info.Y + 8, 30, 30), 6);
             using (var pen = new Pen(Color.FromArgb(120, 255, 255, 255), 1f))
                 g.DrawRectangle(pen, info.X + 8, info.Y + 8, 30, 30);
-            Gfx.Text(g, Util.Hex(c), Fonts.Mono(15, true), Color.White,
+            Gfx.Text(g, Util.Hex(col), Fonts.Mono(15, true), Color.White,
                 new RectangleF(info.X + 46, info.Y + 4, info.Width - 50, 20));
-            Gfx.Text(g, c.R + ", " + c.G + ", " + c.B, Fonts.Mono(11), Color.FromArgb(180, 255, 255, 255),
+            Gfx.Text(g, col.R + ", " + col.G + ", " + col.B, Fonts.Mono(11), Color.FromArgb(180, 255, 255, 255),
                 new RectangleF(info.X + 46, info.Y + 24, info.Width - 50, 16));
 
-            var hint = new RectangleF(b.X, info.Bottom + 6, BoxW, 20);
-            Gfx.FillRound(g, Color.FromArgb(200, 16, 18, 20), hint, 10);
+            var hint = new RectangleF(ox, info.Bottom + 6, BoxW, 20);
             Gfx.Text(g, Loc.T("hint"), Fonts.Ui(11), Color.FromArgb(210, 255, 255, 255), hint,
                 StringAlignment.Center, StringAlignment.Center, false);
         }
-
-        static int half(int n) { return n / 2; }
     }
 }

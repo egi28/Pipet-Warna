@@ -327,24 +327,9 @@ namespace PipetWarna
             header.Refresh();
             Application.DoEvents();
             System.Threading.Thread.Sleep(24);
-            Rectangle vs = SystemInformation.VirtualScreen;
-            Bitmap bmp = null;
             try
             {
-                bmp = new Bitmap(vs.Width, vs.Height, PixelFormat.Format32bppPArgb);
-                using (Graphics g = Graphics.FromImage(bmp))
-                {
-                    try
-                    {
-                        g.CopyFromScreen(vs.X, vs.Y, 0, 0, vs.Size,
-                            CopyPixelOperation.SourceCopy | CopyPixelOperation.CaptureBlt);
-                    }
-                    catch (Exception)
-                    {
-                        g.CopyFromScreen(vs.X, vs.Y, 0, 0, vs.Size, CopyPixelOperation.SourceCopy);
-                    }
-                }
-                using (var pf = new PickerForm(bmp, vs))
+                using (var pf = new PickerForm())
                 {
                     pf.ShowDialog(this);
                     if (pf.Picked)
@@ -364,10 +349,6 @@ namespace PipetWarna
                 }
                 catch (Exception) { }
                 MessageBox.Show(this, Loc.T("pick_fail") + "\n\n" + ex.Message, "Pipet Warna");
-            }
-            finally
-            {
-                if (bmp != null) bmp.Dispose();
             }
         }
 
