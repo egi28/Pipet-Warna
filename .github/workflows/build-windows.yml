@@ -20,3 +20,4 @@ jobs:
         with:
           name: Pipet-Warna-Windows-v2.26
           path: out/Pipet-Warna.exe
+          retention-days: 7

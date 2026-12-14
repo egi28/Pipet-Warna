@@ -20,3 +20,4 @@ jobs:
         with:
           name: Pipet-Warna-Electron
           path: electron/dist/Pipet-Warna.exe
+          retention-days: 7
