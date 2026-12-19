@@ -1854,7 +1854,7 @@ namespace PipetWarna
         };
         Color accent = Color.Gray;
 
-        public override float LogicalHeight { get { return 372; } }
+        public override float LogicalHeight { get { return 250; } }
         public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
 
         protected override bool Step() { return Visible; }
@@ -1869,18 +1869,17 @@ namespace PipetWarna
         {
             Gfx.FillRound(g, Theme.Panel, new RectangleF(0, 0, w, h), 12);
             Gfx.StrokeRound(g, Theme.Line, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 12);
-            Gfx.Text(g, Loc.T("about_1"), Fonts.Bold(28), Theme.Fg, new RectangleF(0, 34, w, 44),
-                StringAlignment.Center, StringAlignment.Center, false);
-            Gfx.Text(g, Loc.T("about_2"), Fonts.Semi(18), accent, new RectangleF(0, 80, w, 30),
-                StringAlignment.Center, StringAlignment.Center, false);
+            // hati + garis + kredit: satu kelompok, rata tengah horizontal dan vertikal
+            const float boxH = 121f, gap1 = 22f, gap2 = 14f, txtH = 20f;
+            float top = (h - (boxH + gap1 + 2f + gap2 + txtH)) / 2f;
 
             // hati pixel berdenyut (loop seperti gif, 6 bingkai)
             int frame = (int)((clk.ElapsedMilliseconds / 150) % 6);
-            int[] sizes = { 10, 11, 12, 13, 12, 11 };
+            int[] sizes = { 9, 10, 11, 12, 11, 10 };
             float px = sizes[frame];
             int cols = Heart[0].Length, rows = Heart.Length;
             float hw = cols * px, hh = rows * px;
-            float ox = (w - hw) / 2f, oy = 150 + (13 * rows - hh) / 2f;
+            float ox = (w - hw) / 2f, oy = top + (boxH - hh) / 2f;
             SmoothingMode old = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.None;
             g.PixelOffsetMode = PixelOffsetMode.Half;
@@ -1904,9 +1903,10 @@ namespace PipetWarna
             }
             g.SmoothingMode = old;
 
-            Gfx.FillRound(g, Theme.Line, new RectangleF(w / 2 - 24, h - 62, 48, 2), 1);
+            float ly = top + boxH + gap1;
+            Gfx.FillRound(g, Theme.Line, new RectangleF(w / 2 - 24, ly, 48, 2), 1);
             Gfx.Text(g, "Created by Egi Yudistia Amanda", Fonts.Semi(13), Theme.Muted,
-                new RectangleF(0, h - 52, w, 28), StringAlignment.Center, StringAlignment.Center, false);
+                new RectangleF(0, ly + 2 + gap2, w, txtH), StringAlignment.Center, StringAlignment.Center, false);
         }
 
         static void Sparkle(Graphics g, Color c, float x, float y, float u)
