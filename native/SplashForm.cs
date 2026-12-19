@@ -31,7 +31,7 @@ namespace PipetWarna
             if (Store.ThemePref == "light") Theme.Set(false);
             else if (Store.ThemePref == "dark") Theme.Set(true);
             BackColor = Theme.Bg;
-            ClientSize = new Size((int)(380 * s), (int)(264 * s));
+            ClientSize = new Size((int)(320 * s), (int)(212 * s));
             Opacity = SystemInformation.UIEffectsEnabled ? 0 : 1;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
             try
@@ -40,7 +40,7 @@ namespace PipetWarna
                     if (st != null) logo = Image.FromStream(st);
             }
             catch (Exception) { }
-            using (var p = Util.Round(new RectangleF(0, 0, Width, Height), 16 * s))
+            using (var p = Util.Round(new RectangleF(0, 0, Width, Height), 12 * s))
                 Region = new Region(p);
             timer.Tick += (a, b) => Tick();
         }
@@ -73,30 +73,25 @@ namespace PipetWarna
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.ScaleTransform(s, s);
-            float w = 380, h = 264;
+            float w = 320, h = 212;
             g.Clear(Theme.Bg);
-            Gfx.StrokeRound(g, Theme.Edge, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 16, 1f);
 
             if (logo != null)
-                g.DrawImage(logo, new RectangleF(w / 2 - 42, 32, 84, 84));
+                g.DrawImage(logo, new RectangleF(w / 2 - 32, 30, 64, 64));
 
-            Gfx.Text(g, "Pipet Warna", Fonts.Bold(26), Theme.Fg,
-                new RectangleF(0, 128, w, 36), StringAlignment.Center, StringAlignment.Center, false);
-            Gfx.Text(g, Loc.T("splash_sub"), Fonts.Ui(13), Theme.Muted,
-                new RectangleF(0, 164, w, 22), StringAlignment.Center, StringAlignment.Center, false);
+            Gfx.Text(g, "Pipet Warna", Fonts.Semi(22), Theme.Fg,
+                new RectangleF(0, 104, w, 32), StringAlignment.Center, StringAlignment.Center, false);
 
-            // progres dalam warna terakhir yang dipilih pengguna (motif identitas aplikasi)
+            // progres tipis dalam warna terakhir yang dipilih
             double p = Math.Min(1, clock.ElapsedMilliseconds / (double)TotalMs);
-            var track = new RectangleF(w / 2 - 90, 204, 180, 4);
-            Gfx.FillRound(g, Theme.Line, track, 2);
+            var track = new RectangleF(w / 2 - 60, 148, 120, 3);
+            Gfx.FillRound(g, Theme.Line, track, 1.5f);
             if (p > 0.01)
-            {
-                var fill = new RectangleF(track.X, track.Y, (float)(track.Width * p), track.Height);
-                Gfx.FillRound(g, Theme.Accent(Store.Current), fill, 2);
-            }
+                Gfx.FillRound(g, Theme.Accent(Store.Current),
+                    new RectangleF(track.X, track.Y, (float)(track.Width * p), track.Height), 1.5f);
 
-            Gfx.Text(g, "Created by Egi Yudistia Amanda", Fonts.Semi(12), Theme.Muted,
-                new RectangleF(0, 224, w, 22), StringAlignment.Center, StringAlignment.Center, false);
+            Gfx.Text(g, "Created by Egi Yudistia Amanda", Fonts.Ui(12), Theme.Muted,
+                new RectangleF(0, 172, w, 20), StringAlignment.Center, StringAlignment.Center, false);
         }
 
         protected override void Dispose(bool disposing)
