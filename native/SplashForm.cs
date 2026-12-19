@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace PipetWarna
 {
-    // Opening 3 detik: logo + nama aplikasi + kredit.
+    // Opening singkat: logo + nama + progres dalam warna terakhir yang dipilih. Memakai palet dan tema yang sama dengan aplikasi.
     class SplashForm : Form
     {
         const int TotalMs = 1500, FadeIn = 220, FadeOut = 260;
@@ -28,9 +28,11 @@ namespace PipetWarna
             StartPosition = FormStartPosition.CenterScreen;
             ShowInTaskbar = true;
             Text = "Pipet Warna";
-            BackColor = Color.FromArgb(10, 15, 28);
-            ClientSize = new Size((int)(440 * s), (int)(320 * s));
-            Opacity = 0;
+            if (Store.ThemePref == "light") Theme.Set(false);
+            else if (Store.ThemePref == "dark") Theme.Set(true);
+            BackColor = Theme.Bg;
+            ClientSize = new Size((int)(380 * s), (int)(264 * s));
+            Opacity = SystemInformation.UIEffectsEnabled ? 0 : 1;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
             try
             {
@@ -38,7 +40,7 @@ namespace PipetWarna
                     if (st != null) logo = Image.FromStream(st);
             }
             catch (Exception) { }
-            using (var p = Util.Round(new RectangleF(0, 0, Width, Height), 26 * s))
+            using (var p = Util.Round(new RectangleF(0, 0, Width, Height), 16 * s))
                 Region = new Region(p);
             timer.Tick += (a, b) => Tick();
         }
@@ -56,6 +58,7 @@ namespace PipetWarna
         {
             long t = clock.ElapsedMilliseconds;
             if (t >= TotalMs) { timer.Stop(); Close(); return; }
+            if (!SystemInformation.UIEffectsEnabled) { Invalidate(); return; }
             double o = 1;
             if (t < FadeIn) o = t / (double)FadeIn;
             else if (t > TotalMs - FadeOut) o = (TotalMs - t) / (double)FadeOut;
@@ -70,36 +73,30 @@ namespace PipetWarna
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.ScaleTransform(s, s);
-            float w = 440, h = 320;
-
-            using (var lg = new LinearGradientBrush(new RectangleF(0, 0, w, h),
-                Color.FromArgb(10, 15, 28), Color.FromArgb(24, 40, 78), 60f))
-                g.FillRectangle(lg, 0, 0, w, h);
-            using (var pen = new Pen(Color.FromArgb(10, 255, 255, 255), 1f))
-                for (int i = 0; i <= w; i += 32) { g.DrawLine(pen, i, 0, i, h); g.DrawLine(pen, 0, i, w, i); }
+            float w = 380, h = 264;
+            g.Clear(Theme.Bg);
+            Gfx.StrokeRound(g, Theme.Edge, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 16, 1f);
 
             if (logo != null)
-                g.DrawImage(logo, new RectangleF(w / 2 - 54, 38, 108, 108));
+                g.DrawImage(logo, new RectangleF(w / 2 - 42, 32, 84, 84));
 
-            Gfx.Text(g, "Pipet Warna", Fonts.Bold(30), Color.White,
-                new RectangleF(0, 158, w, 44), StringAlignment.Center, StringAlignment.Center, false);
-            Gfx.Text(g, Loc.T("splash_sub"), Fonts.Ui(13), Color.FromArgb(150, 170, 200),
-                new RectangleF(0, 202, w, 22), StringAlignment.Center, StringAlignment.Center, false);
-            Gfx.Text(g, "Created by Egi Yudistia Amanda", Fonts.Semi(12), Color.FromArgb(200, 215, 235),
-                new RectangleF(0, 270, w, 22), StringAlignment.Center, StringAlignment.Center, false);
+            Gfx.Text(g, "Pipet Warna", Fonts.Bold(26), Theme.Fg,
+                new RectangleF(0, 128, w, 36), StringAlignment.Center, StringAlignment.Center, false);
+            Gfx.Text(g, Loc.T("splash_sub"), Fonts.Ui(13), Theme.Muted,
+                new RectangleF(0, 164, w, 22), StringAlignment.Center, StringAlignment.Center, false);
 
-            // bilah progres 2,5 detik
+            // progres dalam warna terakhir yang dipilih pengguna (motif identitas aplikasi)
             double p = Math.Min(1, clock.ElapsedMilliseconds / (double)TotalMs);
-            var track = new RectangleF(60, 246, w - 120, 4);
-            Gfx.FillRound(g, Color.FromArgb(40, 255, 255, 255), track, 2);
+            var track = new RectangleF(w / 2 - 90, 204, 180, 4);
+            Gfx.FillRound(g, Theme.Line, track, 2);
             if (p > 0.01)
             {
                 var fill = new RectangleF(track.X, track.Y, (float)(track.Width * p), track.Height);
-                using (var fb = new LinearGradientBrush(new RectangleF(track.X, 0, track.Width, 4),
-                    Color.FromArgb(0, 229, 200), Color.FromArgb(90, 140, 255), 0f))
-                using (var path = Util.Round(fill, 2))
-                    g.FillPath(fb, path);
+                Gfx.FillRound(g, Theme.Accent(Store.Current), fill, 2);
             }
+
+            Gfx.Text(g, "Created by Egi Yudistia Amanda", Fonts.Semi(12), Theme.Muted,
+                new RectangleF(0, 224, w, 22), StringAlignment.Center, StringAlignment.Center, false);
         }
 
         protected override void Dispose(bool disposing)
