@@ -17,7 +17,7 @@ namespace PipetWarna
             { "tip_dark", new[] { "Mode gelap", "Dark mode" } },
             { "tip_pin", new[] { "Selalu di atas", "Always on top" } },
             { "tip_unpin", new[] { "Lepas sematan", "Unpin" } },
-            { "tip_lang", new[] { "Ganti ke English", "Ganti ke Indonesia" } },
+            { "tip_lang", new[] { "Ganti ke English", "Switch to Indonesian" } },
             { "pick", new[] { "Pipet layar", "Pick color" } },
             { "copied", new[] { "Disalin", "Copied" } },
             { "tint_sub", new[] { "campur putih", "mix with white" } },

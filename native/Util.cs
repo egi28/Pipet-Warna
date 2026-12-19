@@ -160,7 +160,7 @@ namespace PipetWarna
     static class Theme
     {
         public static bool Dark = true;
-        public static Color Bg, Panel, Panel2, Line, Fg, Muted, Focus;
+        public static Color Bg, Panel, Panel2, Line, Edge, Fg, Muted, Focus;
 
         static Color C(int rgb)
         {
@@ -190,12 +190,12 @@ namespace PipetWarna
             if (Dark)
             {
                 Bg = C(0x0E1012); Panel = C(0x15181B); Panel2 = C(0x1C2024); Line = C(0x272C32);
-                Fg = C(0xECEFF2); Muted = C(0x8B95A0); Focus = C(0x7FA2FF);
+                Fg = C(0xECEFF2); Muted = C(0x8B95A0); Focus = C(0x7FA2FF); Edge = C(0x6B7683);
             }
             else
             {
                 Bg = C(0xF1F3F5); Panel = C(0xFFFFFF); Panel2 = C(0xF5F6F8); Line = C(0xDCE1E6);
-                Fg = C(0x14181C); Muted = C(0x5C6670); Focus = C(0x1F5BFF);
+                Fg = C(0x14181C); Muted = C(0x5C6670); Focus = C(0x1F5BFF); Edge = C(0x7A8590);
             }
         }
 

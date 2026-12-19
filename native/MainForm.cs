@@ -53,7 +53,10 @@ namespace PipetWarna
             pages[2].AddItem(grid);
             pages[3].AddItem(about);
 
-            foreach (Page p in pages) Controls.Add(p);
+            // urutan Tab: pipet/header, tab, lalu isi halaman
+            header.TabIndex = 0;
+            tabs.TabIndex = 1;
+            foreach (Page p in pages) { p.TabIndex = 2; Controls.Add(p); }
             Controls.Add(tabs);
             Controls.Add(header);
             Controls.Add(toast);
@@ -79,6 +82,7 @@ namespace PipetWarna
             tabs.Changed += ShowPage;
             grid.SaveRequested += SaveColorJpg;
 
+            Shown += (s, e) => hex.FocusInput(); // seperti sebelumnya: awal fokus di kolom HEX, bukan di tombol
             ApplyTheme();
             RefreshHistory();
             SetColor(Store.Current, false);
@@ -227,6 +231,14 @@ namespace PipetWarna
         // Animasi tema: lingkaran warna tema baru melebar dari tombol, lalu memudar.
         void ToggleTheme()
         {
+            if (!SystemInformation.UIEffectsEnabled)
+            {
+                // pengguna mematikan animasi Windows: ganti tema langsung tanpa tirai
+                if (curtain != null) EndCurtain();
+                curtainToDark = !Theme.Dark;
+                SwapTheme();
+                return;
+            }
             if (curtain != null)
             {
                 if (!curtainSwapped) SwapTheme();

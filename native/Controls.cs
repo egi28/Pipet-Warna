@@ -54,8 +54,12 @@ namespace PipetWarna
             if (!anim.Enabled) anim.Start();
         }
 
+        // Hormati pengaturan Windows "Show animations": bila mati, semua gerak langsung ke tujuan.
+        protected static bool Motion { get { return SystemInformation.UIEffectsEnabled; } }
+
         protected static bool Approach(ref float v, float target, float k = 0.2f)
         {
+            if (!Motion) { bool ch0 = v != target; v = target; return ch0; }
             float d = target - v;
             if (Math.Abs(d) < 0.01f)
             {
@@ -69,6 +73,7 @@ namespace PipetWarna
 
         protected void StartRipple(PointF p)
         {
+            if (!Motion) return;
             ripples.Add(new Ripple { C = p, T0 = clk.ElapsedMilliseconds });
             Kick();
         }
@@ -106,6 +111,138 @@ namespace PipetWarna
             float s = S;
             g.ScaleTransform(s, s);
             Draw(g, Width / s, Height / s);
+            int fs = FocusStop;
+            if (fs >= 0) DrawFocusRing(g, StopRect(fs), StopRadius(fs), FocusColor);
+        }
+
+        // ---- navigasi keyboard: tiap kontrol komposit menyediakan "titik fokus" (stop) ----
+        int stopIdx;
+        bool kbFocus;
+
+        protected bool Keyboard
+        {
+            set { SetStyle(ControlStyles.Selectable, value); TabStop = value; }
+        }
+
+        protected virtual int StopCount { get { return 0; } }
+        protected virtual RectangleF StopRect(int i) { return RectangleF.Empty; }
+        protected virtual float StopRadius(int i) { return 8f; }
+        protected virtual string StopName(int i) { return ""; }
+        protected virtual Color FocusColor { get { return Theme.Focus; } }
+        protected virtual int StopStart(bool backward) { return backward ? StopCount - 1 : 0; }
+        protected virtual bool StopKey(Keys k, int i) { return false; }
+
+        protected virtual int StopStep(Keys k)
+        {
+            if (k == Keys.Left || k == Keys.Up) return -1;
+            if (k == Keys.Right || k == Keys.Down) return 1;
+            return 0;
+        }
+
+        // indeks titik fokus yang sedang aktif lewat keyboard, atau -1
+        protected int FocusStop
+        {
+            get { return kbFocus && Focused && stopIdx >= 0 && stopIdx < StopCount ? stopIdx : -1; }
+        }
+
+        void SetStop(int i)
+        {
+            int n = StopCount;
+            if (n <= 0) return;
+            stopIdx = Math.Max(0, Math.Min(n - 1, i));
+            try
+            {
+                AccessibleName = StopName(stopIdx);
+                AccessibilityNotifyClients(AccessibleEvents.NameChange, -1);
+            }
+            catch (Exception) { }
+            var pg = Parent as Page;
+            if (pg != null) pg.EnsureVisible(this, StopRect(stopIdx));
+            Kick();
+            Invalidate();
+        }
+
+        protected override void OnGotFocus(EventArgs e)
+        {
+            base.OnGotFocus(e);
+            if ((MouseButtons & MouseButtons.Left) != 0) { kbFocus = false; return; }
+            kbFocus = true;
+            SetStop(StopStart((ModifierKeys & Keys.Shift) != 0));
+        }
+
+        protected override void OnLostFocus(EventArgs e)
+        {
+            base.OnLostFocus(e);
+            Kick();
+            Invalidate();
+        }
+
+        protected override bool IsInputKey(Keys keyData)
+        {
+            if (StopCount > 0)
+            {
+                switch (keyData & Keys.KeyCode)
+                {
+                    case Keys.Left: case Keys.Right: case Keys.Up: case Keys.Down:
+                    case Keys.Home: case Keys.End:
+                        return true;
+                }
+            }
+            return base.IsInputKey(keyData);
+        }
+
+        protected override bool ProcessDialogKey(Keys keyData)
+        {
+            int n = StopCount;
+            if (n > 0 && Focused)
+            {
+                if (keyData == Keys.Tab && stopIdx < n - 1) { kbFocus = true; SetStop(stopIdx + 1); return true; }
+                if (keyData == (Keys.Tab | Keys.Shift) && stopIdx > 0) { kbFocus = true; SetStop(stopIdx - 1); return true; }
+            }
+            return base.ProcessDialogKey(keyData);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            int n = StopCount;
+            if (n <= 0 || e.Handled) return;
+            kbFocus = true;
+            int d = StopStep(e.KeyCode);
+            if (d != 0) { SetStop(stopIdx + d); e.Handled = e.SuppressKeyPress = true; return; }
+            if (e.KeyCode == Keys.Home) { SetStop(0); e.Handled = e.SuppressKeyPress = true; return; }
+            if (e.KeyCode == Keys.End) { SetStop(n - 1); e.Handled = e.SuppressKeyPress = true; return; }
+            if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space)
+            {
+                ActivateStop(stopIdx);
+                e.Handled = e.SuppressKeyPress = true;
+                return;
+            }
+            if (StopKey(e.KeyCode, stopIdx)) e.Handled = e.SuppressKeyPress = true;
+        }
+
+        // Enter/Space = klik di tengah titik fokus, jadi jalurnya sama persis dengan klik mouse.
+        protected void ActivateStop(int i)
+        {
+            if (i < 0 || i >= StopCount) return;
+            RectangleF r = StopRect(i);
+            float s = S;
+            var me = new MouseEventArgs(MouseButtons.Left, 1,
+                (int)((r.X + r.Width / 2f) * s), (int)((r.Y + r.Height / 2f) * s), 0);
+            OnMouseDown(me);
+            OnMouseUp(me);
+            OnMouseClick(me);
+        }
+
+        static void DrawFocusRing(Graphics g, RectangleF r, float rad, Color col)
+        {
+            r.Inflate(2.5f, 2.5f);
+            using (var halo = new Pen(Color.FromArgb(150, Theme.Bg), 4.5f))
+            using (var p = Util.Round(r, rad + 2))
+                g.DrawPath(halo, p);
+            using (var pen = new Pen(col, 2f))
+            using (var p = Util.Round(r, rad + 2))
+                g.DrawPath(pen, p);
         }
 
         protected PointF Lp(MouseEventArgs e)
@@ -153,7 +290,19 @@ namespace PipetWarna
         public void AddItem(UiControl c)
         {
             Items.Add(c);
+            c.TabIndex = Items.Count;
             Controls.Add(c);
+        }
+
+        // Gulirkan halaman agar titik fokus keyboard selalu terlihat.
+        public void EnsureVisible(Control c, RectangleF r)
+        {
+            float s = DeviceDpi / 96f;
+            int top = c.Top + (int)(r.Y * s) - 10, bottom = c.Top + (int)Math.Ceiling(r.Bottom * s) + 10;
+            int curY = -AutoScrollPosition.Y, want = curY;
+            if (top < 0) want = curY + top;
+            else if (bottom > ClientSize.Height) want = curY + bottom - ClientSize.Height;
+            if (want != curY) AutoScrollPosition = new Point(-AutoScrollPosition.X, Math.Max(0, want));
         }
 
         protected override void OnResize(EventArgs eventargs)
@@ -201,6 +350,19 @@ namespace PipetWarna
         bool accInit;
         public event Action<int> Changed;
 
+        public TabBar() { Keyboard = true; }
+
+        protected override int StopCount { get { return Names.Length; } }
+        protected override int StopStart(bool backward) { return backward ? Names.Length - 1 : index; }
+        protected override float StopRadius(int i) { return 10f; }
+        protected override string StopName(int i) { return Loc.T(Names[i]); }
+        protected override RectangleF StopRect(int i)
+        {
+            RectangleF tr = Track(Width / S);
+            float seg = (tr.Width - 8) / Names.Length;
+            return new RectangleF(tr.X + 4 + i * seg, tr.Y + 4, seg, tr.Height - 8);
+        }
+
         public override float LogicalHeight { get { return 58; } }
         public int Index { get { return index; } set { index = value; Kick(); Invalidate(); } }
         public int Badge { get { return badge; } set { badge = value; Invalidate(); } }
@@ -209,7 +371,7 @@ namespace PipetWarna
             get { return accTo; }
             set
             {
-                if (!accInit) { accent = accFrom = accTo = value; accInit = true; Invalidate(); return; }
+                if (!accInit || !Motion) { accent = accFrom = accTo = value; accInit = true; Invalidate(); return; }
                 if (value == accTo) return;
                 accFrom = accent;
                 accTo = value;
@@ -239,7 +401,7 @@ namespace PipetWarna
             g.Clear(Theme.Bg);
             RectangleF tr = Track(w);
             Gfx.FillRound(g, Theme.Panel, tr, 12);
-            Gfx.StrokeRound(g, Theme.Line, new RectangleF(tr.X + .5f, tr.Y + .5f, tr.Width - 1, tr.Height - 1), 12);
+            Gfx.StrokeRound(g, Theme.Edge, new RectangleF(tr.X + .5f, tr.Y + .5f, tr.Width - 1, tr.Height - 1), 12);
             float seg = (tr.Width - 8) / Names.Length;
             var ind = new RectangleF(tr.X + 4 + pos * seg, tr.Y + 4, seg, tr.Height - 8);
             Color barFill = accent;
@@ -265,7 +427,7 @@ namespace PipetWarna
                 {
                     var br = new RectangleF(x0 + textW + 6, tr.Y + tr.Height / 2f - 8.5f, bw, 17);
                     Gfx.FillRound(g, sel ? Color.FromArgb(60, barInk) : Theme.Panel2, br, 6f);
-                    Gfx.Text(g, bt, Fonts.Semi(10), sel ? barInk : Theme.Muted, br,
+                    Gfx.Text(g, bt, Fonts.Semi(11), sel ? barInk : Theme.Muted, br,
                         StringAlignment.Center, StringAlignment.Center, false);
                 }
             }
@@ -332,13 +494,34 @@ namespace PipetWarna
             ClearRipples();
         }
 
+        public HeaderView() { Keyboard = true; }
+
+        // titik fokus keyboard: 0 pipet, 1 bahasa, 2 tema, 3 pin
+        protected override int StopCount { get { return 4; } }
+        protected override Color FocusColor { get { return Util.InkOn(shown); } }
+        protected override float StopRadius(int i) { return i == 0 ? 60f : 9f; }
+        protected override string StopName(int i)
+        {
+            if (i == 0) return Loc.T("pick");
+            if (i == 1) return Loc.T("tip_lang");
+            if (i == 2) return Loc.T(Theme.Dark ? "tip_light" : "tip_dark");
+            return Loc.T(pinned ? "tip_unpin" : "tip_pin");
+        }
+        protected override RectangleF StopRect(int i)
+        {
+            if (i == 0) { PointF c0 = Center(); return new RectangleF(c0.X - R - 4, c0.Y - R - 4, 2 * R + 8, 2 * R + 8); }
+            if (i == 1) return LangRect();
+            if (i == 2) return ThemeRect();
+            return PinRect();
+        }
+
         public override float LogicalHeight { get { return 156; } }
         public Color Cur
         {
             get { return cur; }
             set
             {
-                if (!colInit)
+                if (!colInit || !Motion)
                 {
                     cur = shown = colFrom = colTo = value;
                     colInit = true;
@@ -415,9 +598,10 @@ namespace PipetWarna
             m |= Approach(ref pinFill, pinned ? 1f : 0f, 0.2f);
             m |= Approach(ref langPos, Loc.En ? 1f : 0f, 0.3f);
             m |= Approach(ref langT, hot == 5 ? 1f : 0f);
-            m |= Approach(ref tipLang, tipHot == 5 ? 1f : 0f, 0.25f);
-            m |= Approach(ref tipPin, tipHot == 1 ? 1f : 0f, 0.25f);
-            m |= Approach(ref tipTheme, tipHot == 4 ? 1f : 0f, 0.25f);
+            int fs = FocusStop;
+            m |= Approach(ref tipLang, tipHot == 5 || fs == 1 ? 1f : 0f, 0.25f);
+            m |= Approach(ref tipPin, tipHot == 1 || fs == 3 ? 1f : 0f, 0.25f);
+            m |= Approach(ref tipTheme, tipHot == 4 || fs == 2 ? 1f : 0f, 0.25f);
             long now = clk.ElapsedMilliseconds;
             if (now - burstT0 < 650 || now - themeT0 < 450 || now - pinT0 < 480 || prox > 0.02f) m = true;
             return m;
@@ -467,7 +651,7 @@ namespace PipetWarna
         {
             Color cur = shown;
             Color ink = Util.InkOn(cur);
-            Color soft = Color.FromArgb(200, ink);
+            Color soft = ink;
             long now = clk.ElapsedMilliseconds;
             if (follow >= 1f) g.Clear(colTo);
             else
@@ -487,9 +671,6 @@ namespace PipetWarna
                 using (var pen = new Pen(Color.FromArgb((int)(120 * (1f - lead)), Color.White), 2.5f))
                     g.DrawEllipse(pen, bc.X - r1, bc.Y - r1, r1 * 2, r1 * 2);
             }
-            using (var lg = new LinearGradientBrush(new RectangleF(0, 0, w, h),
-                Color.FromArgb(46, 255, 255, 255), Color.FromArgb(56, 0, 0, 0), 90f))
-                g.FillRectangle(lg, 0, 0, w, h);
 
             // tombol tema + pin
             RectangleF tr = ThemeRect();
@@ -508,7 +689,7 @@ namespace PipetWarna
                 float pad = 3f, half = (lr.Width - pad * 2) / 2f;
                 var knob = new RectangleF(lr.X + pad + langPos * half, lr.Y + pad, half, lr.Height - pad * 2);
                 Gfx.FillRound(g, ink, knob, 7f);
-                Font lf = Fonts.Bold(10);
+                Font lf = Fonts.Bold(11);
                 Gfx.Text(g, "ID", lf, langPos < 0.5f ? cur : Color.FromArgb(215, ink),
                     new RectangleF(lr.X + pad, lr.Y, half, lr.Height), StringAlignment.Center, StringAlignment.Center, false);
                 Gfx.Text(g, "EN", lf, langPos >= 0.5f ? cur : Color.FromArgb(215, ink),
@@ -557,7 +738,7 @@ namespace PipetWarna
             using (var b = new SolidBrush(Color.FromArgb((int)(46 + 18 * prox - 20 * pressT), 0, 0, 0)))
                 g.FillEllipse(b, c.X - rr + 1, c.Y - rr + 5, rr * 2 - 2, rr * 2);
             var cr = new RectangleF(c.X - rr, c.Y - rr, rr * 2, rr * 2);
-            using (var gb = new LinearGradientBrush(cr, ink, Util.Mix(ink, cur, 0.16), 90f))
+            using (var gb = new SolidBrush(ink))
                 g.FillEllipse(gb, cr);
             using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 1.2f))
                 g.DrawEllipse(pen, c.X - rr + 1, c.Y - rr + 1, rr * 2 - 2, rr * 2 - 2);
@@ -693,8 +874,14 @@ namespace PipetWarna
         readonly Timer timer = new Timer { Interval = 900 };
         public event Action<string, string> Copied;
 
+        protected override int StopCount { get { return rows.Count; } }
+        protected override float StopRadius(int i) { return 6f; }
+        protected override string StopName(int i) { return rows[i].Key + " " + rows[i].Value; }
+        protected override RectangleF StopRect(int i) { return new RectangleF(4, i * RowH + 3, Width / S - 8, RowH - 6); }
+
         public FormatList()
         {
+            Keyboard = true;
             timer.Tick += (s, e) => { timer.Stop(); flash = -1; Invalidate(); };
         }
 
@@ -712,16 +899,14 @@ namespace PipetWarna
             for (int i = 0; i < rows.Count; i++)
             {
                 float y = i * RowH;
-                if (hot == i)
-                {
+                if (hot == i || FocusStop == i)
                     Gfx.FillRound(g, Theme.Panel2, new RectangleF(4, y + 3, w - 8, RowH - 6), 6);
-                    Gfx.FillRound(g, accent, new RectangleF(4, y + 10, 3, RowH - 20), 1.5f);
-                }
                 if (i > 0)
                     Gfx.Fill(g, Theme.Line, new RectangleF(16, y, w - 32, 1));
-                if (hot == i && flash != i)
+                if (flash != i)
                 {
-                    using (var pen = new Pen(Theme.Muted, 1.4f))
+                    // ikon salin selalu terlihat: penanda bahwa baris ini bisa diklik
+                    using (var pen = new Pen(hot == i || FocusStop == i ? Theme.Fg : Theme.Muted, 1.4f))
                     {
                         g.DrawPath(pen, Util.Round(new RectangleF(w - 31, y + 13, 9, 11), 2));
                         g.DrawPath(pen, Util.Round(new RectangleF(w - 28, y + 16, 9, 11), 2));
@@ -811,8 +996,17 @@ namespace PipetWarna
         int hot = -1, rippleCell;
         public event Action<Color> ColorClicked;
 
+        protected override int StopCount { get { return 9; } }
+        protected override float StopRadius(int i) { return 6f; }
+        protected override string StopName(int i)
+        {
+            return title + " " + ((i + 1) * 10) + "% " + Util.Hex(At(i));
+        }
+        protected override RectangleF StopRect(int i) { return Cell(i, Width / S); }
+
         public RampView(string title, string subtitle, Color target)
         {
+            Keyboard = true;
             this.title = title;
             this.subtitle = subtitle;
             this.target = target;
@@ -858,26 +1052,25 @@ namespace PipetWarna
                 using (var pen = new Pen(Color.FromArgb(34, 0, 0, 0), 1f)) g.DrawPath(pen, bp);
             }
 
+            int hv = hot >= 0 ? hot : FocusStop;
             for (int i = 0; i < 9; i++)
             {
                 RectangleF r = Cell(i, w);
                 Color c = At(i);
-                bool on = hot == i;
+                bool on = hv == i;
                 if (on) r = new RectangleF(r.X - 1, r.Y - 3, r.Width + 2, r.Height + 3);
-                if (on)
-                    Gfx.FillRound(g, Color.FromArgb(60, 0, 0, 0), new RectangleF(r.X + 1, r.Y + 3, r.Width - 2, r.Height), 6);
                 Gfx.FillRound(g, c, r, 6);
                 Gfx.StrokeRound(g, Color.FromArgb(44, 0, 0, 0), r, 6, 1f);
-                Gfx.Text(g, ((i + 1) * 10).ToString(), Fonts.Ui(10), on ? Theme.Fg : Theme.Muted,
+                Gfx.Text(g, ((i + 1) * 10).ToString(), Fonts.Ui(11), on ? Theme.Fg : Theme.Muted,
                     new RectangleF(r.X - 4, 91, r.Width + 8, 14), StringAlignment.Center, StringAlignment.Center, false);
             }
 
             // penanda posisi di pita saat kursor di atas sebuah kotak
-            if (hot >= 0)
+            if (hv >= 0)
             {
-                RectangleF hc = Cell(hot, w);
+                RectangleF hc = Cell(hv, w);
                 float mx = hc.X + hc.Width / 2f, my = bar.Y + bar.Height / 2f;
-                Color mc = At(hot);
+                Color mc = At(hv);
                 using (var mb = new SolidBrush(mc)) g.FillEllipse(mb, mx - 5.5f, my - 5.5f, 11, 11);
                 using (var mp = new Pen(Util.InkOn(mc), 2f)) g.DrawEllipse(mp, mx - 5.5f, my - 5.5f, 11, 11);
             }
@@ -1060,6 +1253,29 @@ namespace PipetWarna
         public event Action<Color> Selected;
         public event Action<string> Deleted;
 
+        public SwatchGrid() { Keyboard = true; }
+
+        protected override int StopCount { get { return items.Count; } }
+        protected override float StopRadius(int i) { return 10f; }
+        protected override string StopName(int i) { return items[i]; }
+        protected override RectangleF StopRect(int i) { return Card(i, Width / S); }
+        protected override int StopStep(Keys k)
+        {
+            if (k == Keys.Left) return -1;
+            if (k == Keys.Right) return 1;
+            if (k == Keys.Up) return -Cols;
+            if (k == Keys.Down) return Cols;
+            return 0;
+        }
+        // S = simpan sebagai JPG, Delete = hapus dari riwayat
+        protected override bool StopKey(Keys k, int i)
+        {
+            if (i < 0 || i >= items.Count) return false;
+            if (k == Keys.S) { burstIdx = i; burstT0 = clk.ElapsedMilliseconds; Kick(); if (SaveRequested != null) SaveRequested(items[i]); return true; }
+            if (k == Keys.Delete || k == Keys.Back) { if (Deleted != null) Deleted(items[i]); return true; }
+            return false;
+        }
+
         public List<string> Items
         {
             get { return items; }
@@ -1067,7 +1283,8 @@ namespace PipetWarna
             {
                 List<string> old = items;
                 items = value;
-                if (!firstSet && value.Count > 0 && !old.Contains(value[0]))
+                TabStop = value.Count > 0; // tanpa kartu tidak ada yang bisa difokuskan
+                if (!firstSet && Motion && value.Count > 0 && !old.Contains(value[0]))
                 {
                     popHex = value[0];
                     popT0 = clk.ElapsedMilliseconds;
@@ -1137,13 +1354,12 @@ namespace PipetWarna
             bool m = false;
             for (int i = 0; i < items.Count; i++)
             {
-                m |= Approach(ref hoverT[i], hot == i ? 1f : 0f, 0.22f);
+                m |= Approach(ref hoverT[i], hot == i || FocusStop == i ? 1f : 0f, 0.22f);
                 m |= Approach(ref btnT[i], hot == i && hotBtn ? 1f : 0f, 0.25f);
                 m |= Approach(ref pressT[i], downIdx == i && downBtn ? 1f : 0f, 0.4f);
             }
             long now = clk.ElapsedMilliseconds;
             if (now - popT0 < 480 || now - burstT0 < 340) m = true;
-            if (hot >= 0 && hotBtn) m = true; // ikon unduh bergoyang selama disorot
             return m;
         }
 
@@ -1198,22 +1414,15 @@ namespace PipetWarna
                 float ht = hoverT[i];
                 RectangleF card = Full(i, w);
                 GraphicsState inner = g.Save();
-                float cx = card.X + card.Width / 2f, cy = card.Y + card.Height / 2f;
-                float sc = 1f + 0.035f * ht;
-                g.TranslateTransform(cx, cy - 2.5f * ht);
-                g.ScaleTransform(sc, sc);
-                g.TranslateTransform(-cx, -cy);
-                if (ht > 0.02f)
-                    Gfx.FillRound(g, Color.FromArgb((int)(60 * ht), 0, 0, 0), new RectangleF(card.X + 3, card.Y + 6, card.Width - 6, card.Height), 10);
                 Gfx.FillRound(g, Theme.Panel, card, 10);
-                Gfx.StrokeRound(g, Theme.Line, new RectangleF(card.X + .5f, card.Y + .5f, card.Width - 1, card.Height - 1), 10, 1f);
+                Gfx.StrokeRound(g, Util.Mix(Theme.Line, Theme.Edge, ht), new RectangleF(card.X + .5f, card.Y + .5f, card.Width - 1, card.Height - 1), 10, 1f);
                 Gfx.FillRound(g, c, r, 7);
                 Gfx.StrokeRound(g, Color.FromArgb(40, 0, 0, 0), r, 7, 1f);
                 bool isCur = string.Equals(items[i], currentHex, StringComparison.OrdinalIgnoreCase);
                 Color ink = Util.InkOn(c);
-                Gfx.Text(g, items[i], Fonts.Mono(10, isCur), ink,
+                Gfx.Text(g, items[i], Fonts.Mono(11, isCur), ink,
                     new RectangleF(r.X + 10, r.Bottom - 24, r.Width - 14, 18));
-                if (hot == i)
+                if (hot == i || FocusStop == i)
                 {
                     var d = DelRect(r);
                     using (var b = new SolidBrush(Color.FromArgb(hotDel ? 90 : 50, ink)))
@@ -1226,17 +1435,17 @@ namespace PipetWarna
                 float bt = btnT[i], pp = pressT[i];
                 GraphicsState bs = g.Save();
                 float bx = br.X + br.Width / 2f, by = br.Y + br.Height / 2f;
-                float bsc = 1f + 0.03f * bt - 0.07f * pp;
+                float bsc = 1f - 0.07f * pp;
                 g.TranslateTransform(bx, by);
                 g.ScaleTransform(bsc, bsc);
                 g.TranslateTransform(-bx, -by);
                 Gfx.FillRound(g, Theme.Panel2, br, 8);
                 if (bt > 0.01f)
                     Gfx.FillRound(g, Color.FromArgb((int)((Theme.Dark ? 80 : 56) * bt), accent), br, 8);
-                Gfx.StrokeRound(g, Util.Mix(Theme.Line, accent, bt), new RectangleF(br.X + .5f, br.Y + .5f, br.Width - 1, br.Height - 1), 8, 1f + 0.5f * bt);
+                Gfx.StrokeRound(g, Util.Mix(Theme.Edge, Theme.Fg, bt), new RectangleF(br.X + .5f, br.Y + .5f, br.Width - 1, br.Height - 1), 8, 1f);
                 float total = 14 + 6 + stw;
                 float ix = br.X + (br.Width - total) / 2f, icy = br.Y + br.Height / 2f;
-                float bob = (float)Math.Sin(now / 130.0) * 1.7f * bt;
+                float bob = 0f;
                 float bx2 = (now - burstT0) / 340f;
                 if (burstIdx == i && bx2 >= 0 && bx2 < 1) bob += 4.5f * (float)Math.Sin(bx2 * Math.PI);
                 using (var pen = new Pen(Theme.Fg, 1.8f))
@@ -1357,6 +1566,7 @@ namespace PipetWarna
             tb.BackColor = Field;
             tb.ForeColor = Theme.Fg;
             tb.MaxLength = 7;
+            tb.AccessibleName = "HEX";
             tb.CharacterCasing = CharacterCasing.Upper;
             tb.Enter += (s, e) => Invalidate();
             tb.Leave += (s, e) => Invalidate();
@@ -1381,6 +1591,7 @@ namespace PipetWarna
 
         public override float LogicalHeight { get { return 46; } }
         public bool HasFocus { get { return tb.Focused; } }
+        public void FocusInput() { tb.Focus(); }
         public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
 
         public void SetColor(Color c)
@@ -1401,7 +1612,7 @@ namespace PipetWarna
         protected override void Draw(Graphics g, float w, float h)
         {
             Gfx.FillRound(g, Field, new RectangleF(0, 0, w, h), 10);
-            Gfx.StrokeRound(g, tb.Focused ? accent : Theme.Line,
+            Gfx.StrokeRound(g, tb.Focused ? Theme.Focus : Theme.Edge,
                 new RectangleF(0.5f, 0.5f, w - 1, h - 1), 12, tb.Focused ? 2f : 1f);
             Gfx.Text(g, "#", Fonts.Mono(15, true), Theme.Muted, new RectangleF(14, 0, 20, h));
         }
@@ -1471,7 +1682,11 @@ namespace PipetWarna
         public int Icon; // 0 unduh, 1 sampah
         public event Action Clicked;
 
-        public ActionButton(string text) { this.text = text; }
+        public ActionButton(string text) { this.text = text; Keyboard = true; }
+        protected override int StopCount { get { return 1; } }
+        protected override float StopRadius(int i) { return 10f; }
+        protected override string StopName(int i) { return Loc.T(text); }
+        protected override RectangleF StopRect(int i) { return new RectangleF(6, 3, Width / S - 12, Height / S - 10); }
         public void SetProximity(float p) { proxT = p; Kick(); }
         public override float LogicalHeight { get { return 38; } }
         public Color Accent { get { return accent; } set { accent = value; Invalidate(); } }
@@ -1482,7 +1697,6 @@ namespace PipetWarna
             m |= Approach(ref hov, hovered ? 1f : 0f);
             m |= Approach(ref press, down ? 1f : 0f, 0.4f);
             m |= Approach(ref prox, proxT, 0.2f);
-            if (hov > 0.01f || prox > 0.01f) m = true;
             return m;
         }
 
@@ -1490,7 +1704,7 @@ namespace PipetWarna
         {
             float rad = 10f;
             float act = Math.Max(hov, prox);
-            float sc = 1f + 0.02f * hov + 0.025f * prox - 0.035f * press;
+            float sc = 1f - 0.035f * press;
             GraphicsState st = g.Save();
             g.TranslateTransform(w / 2f, h / 2f);
             g.ScaleTransform(sc, sc);
@@ -1503,18 +1717,14 @@ namespace PipetWarna
                 ink = dc;
                 Gfx.FillRound(g, Theme.Panel, r, rad);
                 if (act > 0.01f) Gfx.FillRound(g, Color.FromArgb((int)(44 * act), dc), r, rad);
-                Gfx.StrokeRound(g, Color.FromArgb((int)(150 + 90 * act), dc),
+                Gfx.StrokeRound(g, dc,
                     new RectangleF(r.X + 0.75f, r.Y + 0.75f, r.Width - 1.5f, r.Height - 1.5f), rad, 1.5f);
                 DrawRipples(g, r, rad, dc);
             }
             else
             {
                 ink = Util.InkOn(accent);
-                Gfx.FillRound(g, Color.FromArgb((int)(40 + 30 * act), 0, 0, 0), new RectangleF(9, 6, w - 18, h - 10), rad);
-                using (var p = Util.Round(r, rad))
-                using (var gb = new LinearGradientBrush(r, Util.Mix(accent, Color.White, 0.08 + 0.10 * act),
-                    Util.Mix(accent, Color.Black, 0.12), 90f))
-                    g.FillPath(gb, p);
+                Gfx.FillRound(g, Util.Mix(accent, ink, 0.12 * act), r, rad);
                 DrawRipples(g, r, rad, ink);
             }
 
@@ -1523,7 +1733,7 @@ namespace PipetWarna
             float tw = Gfx.Width(g, label, f);
             float sx = (w - (tw + 27)) / 2f, cy = r.Y + r.Height / 2f;
             GraphicsState ig = g.Save();
-            g.TranslateTransform(sx, cy + (float)Math.Sin(clk.ElapsedMilliseconds / 130.0) * 1.4f * act);
+            g.TranslateTransform(sx, cy);
             g.ScaleTransform(0.82f, 0.82f);
             g.TranslateTransform(-sx, -cy);
             using (var pen = new Pen(ink, 2f))
