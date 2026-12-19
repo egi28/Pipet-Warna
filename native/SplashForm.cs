@@ -13,6 +13,8 @@ namespace PipetWarna
     {
         const int TotalMs = 1500, FadeIn = 220, FadeOut = 260;
         static readonly Color Black = Color.FromArgb(8, 9, 11);
+        static readonly float[] Widths = { 16f, 10f, 5f, 2.5f };
+        static readonly int[] Alphas = { 16, 26, 60, 255 };
         static readonly Color Soft = Color.FromArgb(150, 158, 168);
         readonly Stopwatch clock = new Stopwatch();
         readonly Timer timer = new Timer { Interval = 15 };
@@ -40,7 +42,7 @@ namespace PipetWarna
                     if (st != null) logo = Image.FromStream(st);
             }
             catch (Exception) { }
-            using (var p = Util.Round(new RectangleF(0, 0, Width, Height), 20 * s))
+            using (var p = Util.Round(new RectangleF(0, 0, Width, Height), 28 * s))
                 Region = new Region(p);
             timer.Tick += (a, b) => Tick();
         }
@@ -100,10 +102,12 @@ namespace PipetWarna
         void DrawRgbFrame(Graphics g, float w, float h)
         {
             float shift = SystemInformation.UIEffectsEnabled ? (clock.ElapsedMilliseconds % 1800) / 1800f : 0f;
-            using (var path = Util.Round(new RectangleF(1.5f, 1.5f, w - 3, h - 3), 18.5f))
+            using (var path = Util.Round(new RectangleF(2f, 2f, w - 4, h - 4), 26f))
             {
                 path.Flatten(null, 0.2f);
-                PointF[] pts = path.PathPoints;
+                var plist = new System.Collections.Generic.List<PointF>(path.PathPoints);
+                plist.Add(plist[0]); // tutup bingkai agar tidak ada celah
+                PointF[] pts = plist.ToArray();
                 int n = pts.Length;
                 float[] cum = new float[n];
                 for (int i = 1; i < n; i++)
@@ -116,18 +120,21 @@ namespace PipetWarna
                 {
                     // sisi lurus dipecah per ~3 px supaya warnanya mengalir mulus di sepanjang bingkai
                     float len = cum[i] - cum[i - 1];
-                    int steps = Math.Max(1, (int)Math.Ceiling(len / 3f));
+                    int steps = Math.Max(1, (int)Math.Ceiling(len / 4f));
                     for (int k = 0; k < steps; k++)
                     {
                         float t0 = k / (float)steps, t1 = (k + 1) / (float)steps;
                         var p0 = new PointF(pts[i - 1].X + (pts[i].X - pts[i - 1].X) * t0, pts[i - 1].Y + (pts[i].Y - pts[i - 1].Y) * t0);
                         var p1 = new PointF(pts[i - 1].X + (pts[i].X - pts[i - 1].X) * t1, pts[i - 1].Y + (pts[i].Y - pts[i - 1].Y) * t1);
                         float hue = (((cum[i - 1] + len * t1) / total) + shift) % 1f;
-                        using (var pen = new Pen(Hue(hue), 3f))
-                        {
-                            pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round;
-                            g.DrawLine(pen, p0, p1);
-                        }
+                        Color hc = Hue(hue);
+                        // lapisan pendar lembut di sisi dalam, lalu garis utama yang tajam
+                        for (int pass = 0; pass < Widths.Length; pass++)
+                            using (var pen = new Pen(Color.FromArgb(Alphas[pass], hc), Widths[pass]))
+                            {
+                                if (pass == Widths.Length - 1) { pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; }
+                                g.DrawLine(pen, p0, p1);
+                            }
                     }
                 }
             }
